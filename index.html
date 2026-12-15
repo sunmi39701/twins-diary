@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시준시호 일과</title>
+<link rel="icon" type="image/png" href="icon2.png">
+<link rel="apple-touch-icon" href="icon2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="시준시호 일과">
+<script>
+if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
+ sessionStorage.setItem("fresh","1");
+ location.replace(location.pathname+"?v="+Date.now());
+}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&family=IBM+Plex+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@700&family=Hi+Melody&display=swap">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:"Poor Story",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
+         background:#fff8f0; color:#222; font-size:20px; }
+  button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
+  .hidden { display:none !important; }
+
+  /* PIN 화면 */
+  #pinScreen { max-width:420px; margin:0 auto; padding:32px 20px; text-align:center; }
+  #pinScreen img { width:100%; border-radius:20px; }
+  #pinScreen h1 { font-size:34px; margin:16px 0 4px; }
+  #pinDots { font-size:44px; letter-spacing:14px; height:60px; }
+  #pinMsg { color:#c0392b; font-size:22px; font-weight:700; min-height:30px; }
+  .keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px; }
+  .keypad button { font-size:36px; font-weight:800; padding:22px 0; background:#fff;
+                   border:3px solid #f0d9c0; }
+  .keypad button:active { background:#ffe9d2; }
+  #mockNotice { background:#fff3cd; border-radius:14px; padding:14px; font-size:19px; margin-top:18px; }
+
+  /* 상단 고정 */
+  #topBar { position:sticky; top:0; z-index:50; background:#fff8f0; padding:10px 12px 8px;
+            box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  #undoBtn { width:100%; background:#e53935; color:#fff; font-size:28px; font-weight:900;
+             padding:18px 8px; }
+  #undoBtn:disabled { background:#ccc; }
+  #undoSub { display:block; font-size:19px; font-weight:700; margin-top:2px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-top:10px; }
+  .tabs button { font-size:22px; font-weight:900; padding:16px 0; background:#fff;
+                 border:3px solid #f0d9c0; }
+  .tabs button.on { background:#ff9800; color:#fff; border-color:#ff9800; }
+  .badge { background:#e53935; color:#fff; border-radius:999px; padding:0 10px; font-size:20px; }
+
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  #characters { width:100%; border-radius:20px; display:block; }
+  .names { display:grid; grid-template-columns:1fr 1fr; text-align:center;
+           font-size:30px; font-weight:900; margin:6px 0 12px; }
+
+  .kids { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px){ .tabs button{font-size:19px;padding:14px 0} .tabs{gap:6px}
+    main{padding:8px} .kids{gap:8px} .kid{padding:10px} .kid h2{font-size:26px}
+    .now{font-size:20px;padding:10px} .big{font-size:20px;padding:16px 2px}
+    .amounts button{font-size:19px;padding:13px 0} .label{font-size:19px}
+    .names{font-size:24px}
+  }
+  .kid { background:#fff; border-radius:22px; padding:16px; border:3px solid #f5e3cd; }
+  .kid h2 { font-size:34px; margin:0 0 6px; }
+  .now { font-size:27px; font-weight:900; background:#fff3e0; border-radius:14px;
+         padding:14px; margin-bottom:12px; line-height:1.35; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .big { font-size:26px; font-weight:900; padding:20px 4px; color:#fff; }
+  .big:active { filter:brightness(.85); }
+  .c-formula{ background:#1e88e5; } .c-solids{ background:#43a047; }
+  .c-sleep{ background:#8e24aa; } .c-fuss{ background:#fb8c00; }
+  .c-bath{ background:#29b6f6; } .c-wake{ background:#fdd835; color:#333; }
+  .c-breast{ background:#ec407a; } .c-play{ background:#26a69a; }
+  .c-sleepy{ background:#5e35b1; }
+  .amounts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; }
+  .amounts button { font-size:23px; font-weight:900; padding:16px 0; color:#fff; }
+  .label { font-size:22px; font-weight:900; margin:14px 0 2px; }
+
+  details { background:#fff; border:3px solid #f5e3cd; border-radius:18px;
+            padding:14px 16px; margin-top:14px; }
+  summary { font-size:26px; font-weight:900; cursor:pointer; padding:6px 0; }
+  details p, details li { font-size:21px; line-height:1.55; }
+  .tl-row { display:flex; justify-content:space-between; align-items:center; gap:8px;
+            font-size:22px; padding:10px 0; border-bottom:1px solid #f0e2d0; }
+  .del { background:#e53935; color:#fff; font-size:19px; font-weight:800; padding:10px 14px; }
+
+  /* 피드백 */
+  #feedback { position:fixed; left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:60; background:#fff;
+              border:5px solid #ff9800; border-radius:20px; padding:18px 14px 20px;
+              box-shadow:0 4px 24px rgba(0,0,0,.3); }
+  #feedback .msg { font-size:30px; font-weight:900; text-align:center; margin-bottom:14px; line-height:1.4; }
+  #feedback .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:700px; margin:0 auto; }
+  #feedback .choices button { font-size:26px; font-weight:900; padding:20px 6px; color:#fff; background:#43a047; }
+  #feedback .choices button.gray { background:#757575; }
+
+  /* 물건 찾기 */
+  .itemGrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .itemGrid button { font-size:27px; font-weight:900; padding:26px 6px; background:#fff;
+                     border:3px solid #90caf9; }
+  #planWrap { position:relative; margin-top:14px; }
+  #planWrap img { width:100%; display:block; border-radius:16px; }
+  #pinMark { position:absolute; transform:translate(-50%,-100%); font-size:76px; line-height:1;
+             filter:drop-shadow(0 3px 3px rgba(0,0,0,.5)); pointer-events:none; }
+  #itemWhere { font-size:32px; font-weight:900; text-align:center; background:#ffebee;
+               border-radius:16px; padding:16px; margin-top:12px; line-height:1.4; }
+  .adminBox { background:#fff; border:3px dashed #ff9800; border-radius:18px; padding:16px; margin-top:14px; }
+  .adminBox h3 { font-size:26px; margin:0 0 10px; }
+  .adminBox input, .adminBox select { width:100%; font-size:24px; padding:14px; margin:6px 0;
+    border:3px solid #ccc; border-radius:12px; font-family:inherit; }
+  .adminBox .save { width:100%; background:#43a047; color:#fff; font-size:27px; font-weight:900; padding:18px; }
+  .adminBox .danger { width:100%; background:#e53935; color:#fff; font-size:24px; font-weight:900; padding:16px; margin-top:10px; }
+  .roomGrid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .roomGrid button { font-size:22px; font-weight:800; padding:14px 2px; background:#fff; border:3px solid #ccc; }
+  .roomGrid button.on { background:#ff9800; color:#fff; border-color:#ff9800; }
+
+  /* 남길말 */
+  .noteGrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .noteGrid button { font-size:25px; font-weight:900; padding:24px 8px; color:#fff; background:#fb8c00; line-height:1.35; }
+  .noteGrid button.blue{ background:#1e88e5; } .noteGrid button.green{ background:#43a047; }
+  .noteGrid button.purple{ background:#8e24aa; }
+  #noteInput { width:100%; font-size:26px; padding:16px; border:3px solid #ccc;
+               border-radius:14px; font-family:inherit; margin-top:16px; }
+  #noteSave { width:100%; background:#e53935; color:#fff; font-size:29px; font-weight:900;
+              padding:20px; margin-top:10px; }
+  .note-row { background:#fff; border-radius:16px; padding:14px 16px; margin-top:12px;
+              font-size:25px; font-weight:700; border:3px solid #f5e3cd; }
+  .note-row.done { opacity:.55; }
+  .note-row .time { font-size:19px; color:#888; font-weight:700; }
+  .note-row .acts { margin-top:10px; display:flex; gap:10px; }
+  .note-row .acts button { font-size:22px; font-weight:900; padding:12px 18px; color:#fff; }
+  .childPick { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+  .childPick button { font-size:30px; font-weight:900; padding:20px; background:#fff; border:4px solid #ccc; }
+  .childPick button.on { background:#ec407a; color:#fff; border-color:#ec407a; }
+  #toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99;
+           background:#333; color:#fff; font-size:24px; font-weight:800; padding:16px 26px;
+           border-radius:16px; }
+  .kid.sijun { background:#fff9db; border-color:#f2df9e; }
+  .kid.siho { background:#e8f4fd; border-color:#b7dcf5; }
+  .c-wake{background:#f2c94c;color:#333} .c-sleep{background:#7e6bb5} .c-breast{background:#e88bb0}
+  .c-bath{background:#6bb8d6} .c-fuss{background:#f2994a} .c-sleepy{background:#9b8ec4} .c-play{background:#6fbf9f}
+  .c-formula{background:#5b9bd5} .c-solids{background:#7fb069}
+  .tl-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tl-col{border-radius:16px;padding:12px}
+  .tl-col.sijun{background:#fff9db} .tl-col.siho{background:#e8f4fd}
+  .tl-col h3{margin:0 0 8px;font-size:24px}
+  body{background:#faf8f5;color:#333}
+  #topBar{background:rgba(250,248,245,.95);backdrop-filter:blur(8px)}
+  #undoBtn{background:#e85d4d;border-radius:16px;box-shadow:0 4px 14px rgba(232,93,77,.25)}
+  .tabs button{background:#fff;border:1px solid #eee3d6;color:#777;box-shadow:none}
+  .tabs button.on{background:#f2994a;border-color:#f2994a;color:#fff}
+  .kid{border:none;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+  .kid.sijun{background:#fff8dc}.kid.siho{background:#eaf5fd}
+  .now{background:rgba(255,255,255,.75)}
+  details{border:none;box-shadow:0 4px 18px rgba(0,0,0,.05)}
+  button{border-radius:14px}
+  .note-row,.tl-col{box-shadow:0 4px 16px rgba(0,0,0,.05)}
+  .big,.amounts button{color:#4a4038}
+  .c-wake{background:#f7dc8f}.c-sleep{background:#c9bfe3}.c-breast{background:#f4c2d4}
+  .c-bath{background:#bfe3f2}.c-fuss{background:#f8cfa5}.c-sleepy{background:#d3cbe8}.c-play{background:#bfe3d0}
+  .c-formula{background:#bcd9f2}.c-solids{background:#cfe3bd}
+  #undoBtn{background:#f2a49b;color:#5a2d28;box-shadow:none}
+  .tabs button.on{background:#f5b97f;color:#5a3a1a;border-color:#f5b97f}
+  .noteGrid button{background:#f8cfa5;color:#5a4030}
+  .noteGrid button.blue{background:#bcd9f2}.noteGrid button.green{background:#cfe3bd}
+  .noteGrid button.purple{background:#d3cbe8}
+  .childPick button{border:2px solid #eee3d6;color:#666;background:#fff}
+  .childPick button.on{background:#f4c2d4;color:#5a3040;border-color:#f4c2d4}
+  .itemGrid button{background:#fff;color:#555;border:2px solid #eee3d6}
+</style>
+</head>
+<body>
+
+<!-- PIN 입력 -->
+<section id="pinScreen">
+  <img src="characters.jpg" alt="시준 시호">
+  <h1>쌍둥이 일과</h1>
+  <div style="font-size:24px;font-weight:700">비밀번호 4자리를 눌러주세요</div>
+  <div id="pinDots"></div>
+  <div id="pinMsg"></div>
+  <div class="keypad" id="keypad"></div>
+  <div id="mockNotice" class="hidden"></div>
+</section>
+
+<!-- 앱 본체 -->
+<div id="app" class="hidden">
+  <div id="topBar">
+    <button id="undoBtn">↩ 방금 기록 취소<span id="undoSub"></span></button>
+    <div class="tabs">
+      <button data-tab="home" class="on">일과</button>
+      <button data-tab="items">물건 찾기</button>
+      <button data-tab="diary">일기</button>
+      <button data-tab="notes">남길말 <span id="noteBadge" class="badge hidden"></span></button>
+    </div>
+  </div>
+  <main>
+    <section id="tab-home">
+      <div class="kids" id="kids"></div>
+
+      <details><summary>오늘 큰 틀</summary>
+        <p>첫수 → 이유식 → 2~3시간 뒤 분유 → 이유식 → 분유 → 목욕 → <b>막수 밤 8:30 분유 240ml</b></p>
+        <p id="frameMeals"></p>
+        <p>자는 아기는 깨우지 않아요. 일어나면 그때 다음 순서에 합쳐요.</p>
+      </details>
+      <details><summary>오늘 기록</summary><div id="timeline"></div></details>
+      <details><summary>근거</summary>
+        <p>이유식 130g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
+        <p>분유 하루 총량은 대략 500~700ml, 배고픔 신호가 시간표보다 우선이에요.</p>
+        <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
+      </details>
+      <details><summary>설정</summary>
+        <div id="settingsBox"></div>
+        <button class="big c-fuss" style="width:100%;margin-top:12px" onclick="logout()">비밀번호 다시 입력</button>
+      </details>
+    </section>
+
+    <section id="tab-items" class="hidden">
+      <div class="itemGrid" id="itemGrid"></div>
+      <div id="itemDetail" class="hidden">
+        <div id="planWrap"><img data-asset="floorplan" alt="집 평면도" id="planImg"><div id="pinMark" class="hidden">📍</div></div>
+        <div id="itemWhere"></div>
+        <div id="itemAdmin"></div>
+      </div>
+    </section>
+
+    <section id="tab-diary" class="hidden"><div id="diaryBox"></div></section>
+    <section id="tab-notes" class="hidden">
+      <div class="label">누구 이야기인가요?</div>
+      <div class="childPick">
+        <button data-child="sijun">시준</button>
+        <button data-child="siho">시호</button>
+      </div>
+      <div class="noteGrid" id="notePresets"></div>
+      <input id="noteInput" placeholder="직접 쓰기">
+      <button id="noteSave">남기기</button>
+      <div id="noteList"></div>
+    </section>
+  </main>
+</div>
+
+<div id="feedback" class="hidden"><div class="msg"></div><div class="choices"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+/* ===== 설정: publishable key를 아래에 넣으세요 ===== */
+const SUPABASE_URL = "https://mpldximidfhclkbwjrig.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9SpmQYK_MghPMZJFMghvNw_Le_D8HEP";
+/* ================================================= */
+
+const MOCK = SUPABASE_PUBLISHABLE_KEY.includes("여기에") || location.search.includes("mock");
+const CHILDREN = { sijun:"시준", siho:"시호" };
+const TYPES = { wake:"기상", sleep:"낮잠", breast:"모유", formula:"분유", solids:"이유식",
+                fuss:"보챔", sleepy:"졸림", play:"잘 놀아요", bath:"목욕" };
+const ROOMS = ["안방","드레스룸","발코니","안방 화장실","주방","거실","펜트리","현관","공용 화장실","작은방","다연이방","세탁실"];
+
+let pin = localStorage.getItem("twins_pin") || "";
+let role = null, state = { meals_per_day:2, events:[], items:[], notes:[] };
+let noteChild = null, selectedItem = "none", editPinPos = null;
+
+/* ---------- 서버 호출 (fetch로 RPC 직접 호출) ---------- */
+async function rpc(name, args) {
+  if (MOCK) return mockRpc(name, args);
+  const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+    method:"POST",
+    headers:{ "apikey":SUPABASE_PUBLISHABLE_KEY,
+              "Authorization":"Bearer " + SUPABASE_PUBLISHABLE_KEY,
+              "Content-Type":"application/json" },
+    body: JSON.stringify(args)
+  });
+  const data = await res.json().catch(()=>null);
+  if (!res.ok) throw new Error((data && data.message) || "서버 오류");
+  return data;
+}
+
+/* ---------- mock 모드 (key 없을 때 화면 확인용, 이 기기에만 저장) ---------- */
+function mockDb(){ return JSON.parse(localStorage.getItem("twins_mock") || "null") || {
+  meals_per_day:2, events:[], notes:[],
+  items:["발진연고","기저귀","손수건","쪽쪽이","돌돌이","내복","턱받이","보습크림","로션","목욕수건","체온계","복용중인 약"]
+    .map((name,i)=>({id:"m"+i,name,room:null,detail:null,pin_x:null,pin_y:null})) }; }
+function mockSave(db){ localStorage.setItem("twins_mock", JSON.stringify(db)); }
+async function mockRpc(name, a){
+  const db = mockDb();
+  const r = a.p_pin === "9999" ? "admin" : a.p_pin === "1111" ? "caregiver" : null;
+  if (!r) throw new Error("PIN이 틀렸어요");
+  const admin = () => { if (r!=="admin") throw new Error("관리자만 할 수 있어요"); };
+  const id = () => "m" + Date.now() + Math.random().toString(36).slice(2,7);
+  switch(name){
+    case "app_login": return r;
+    case "app_get_state": return { role:r, meals_per_day:db.meals_per_day,
+      events:db.events.filter(e=>!e.deleted_at).slice().reverse(),
+      items:db.items, notes:db.notes.slice().reverse() };
+    case "app_add_event": db.events.push({id:id(),child:a.p_child,type:a.p_type,amount:a.p_amount,created_at:new Date().toISOString()}); break;
+    case "app_undo_last": { const e=[...db.events].reverse().find(e=>!e.deleted_at);
+      if(e) e.deleted_at=new Date().toISOString(); mockSave(db); return e||null; }
+    case "app_delete_event": admin(); db.events.forEach(e=>{ if(e.id===a.p_id) e.deleted_at=new Date().toISOString(); }); break;
+    case "app_add_note": db.notes.push({id:id(),child:a.p_child,text:a.p_text,created_at:new Date().toISOString(),confirmed_at:null}); break;
+    case "app_confirm_note": admin(); db.notes.forEach(n=>{ if(n.id===a.p_id) n.confirmed_at=new Date().toISOString(); }); break;
+    case "app_delete_note": admin(); db.notes=db.notes.filter(n=>n.id!==a.p_id); break;
+    case "app_save_item": admin();
+      if(!a.p_id) db.items.push({id:id(),name:a.p_name,room:a.p_room,detail:a.p_detail,pin_x:a.p_pin_x,pin_y:a.p_pin_y});
+      else db.items.forEach(i=>{ if(i.id===a.p_id) Object.assign(i,{name:a.p_name,room:a.p_room,detail:a.p_detail,pin_x:a.p_pin_x,pin_y:a.p_pin_y}); });
+      break;
+    case "app_delete_item": admin(); db.items=db.items.filter(i=>i.id!==a.p_id); break;
+    case "app_set_meals": admin(); db.meals_per_day=a.p_meals; break;
+  }
+  mockSave(db); return null;
+}
+
+/* ---------- PIN 화면 ---------- */
+let pinBuf = "";
+const keypad = document.getElementById("keypad");
+[1,2,3,4,5,6,7,8,9,"",0,"⌫"].forEach(k=>{
+  const b=document.createElement("button"); b.textContent=k;
+  b.onclick=()=>{ if(k==="")return;
+    if(k==="⌫") pinBuf=pinBuf.slice(0,-1); else if(pinBuf.length<4) pinBuf+=k;
+    drawPin(); if(pinBuf.length===4) tryLogin(pinBuf); };
+  keypad.appendChild(b);
+});
+function drawPin(){ document.getElementById("pinDots").textContent = "●".repeat(pinBuf.length); }
+if (MOCK) {
+  const n=document.getElementById("mockNotice"); n.classList.remove("hidden");
+  n.innerHTML = "아직 서버 연결 전이에요 (연습 모드).<br>양육자 <b>1111</b> · 관리자 <b>9999</b> 로 눌러보세요.";
+}
+async function tryLogin(p){
+  try {
+    role = await rpc("app_login", { p_pin:p });
+    pin = p; localStorage.setItem("twins_pin", p);
+    document.getElementById("pinScreen").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    await refresh();
+  } catch(e) {
+    document.getElementById("pinMsg").textContent = "비밀번호가 틀렸어요";
+    pinBuf=""; drawPin();
+  }
+}
+function logout(){ localStorage.removeItem("twins_pin"); location.reload(); }
+if (pin.length===4) tryLogin(pin);
+
+/* ---------- 상태 새로고침 (10초 폴링) ---------- */
+let lastStateJson="";
+let assetsLoaded=false;
+async function loadAssets(){
+ if(assetsLoaded||!pin)return;
+ try{const a=await rpc("app_get_assets",{p_pin:pin});
+ document.querySelectorAll("[data-asset]").forEach(im=>{if(a[im.dataset.asset])im.src=a[im.dataset.asset]});
+ assetsLoaded=true;}catch(e){}
+}
+async function refresh(force){
+  try { const next = await rpc("app_get_state", { p_pin:pin });
+    const j = JSON.stringify(next);
+    if (!force && j===lastStateJson) return;
+    lastStateJson=j; state = next; role = state.role; render(); }
+  catch(e){ /* 일시 오류는 다음 폴링에서 회복 */ }
+}
+setInterval(()=>{ if(role) refresh(); }, 10000);
+
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg;
+  t.classList.remove("hidden"); setTimeout(()=>t.classList.add("hidden"), 2200); }
+function fmtTime(iso){ const d=new Date(iso);
+  return d.getHours()+"시 "+String(d.getMinutes()).padStart(2,"0")+"분"; }
+function todayEvents(child){
+  const today=new Date().toDateString();
+  return state.events.filter(e=>e.child===child && new Date(e.created_at).toDateString()===today)
+                     .slice().reverse(); /* 오래된 순 */
+}
+function lastOf(child, types){ const ev=todayEvents(child).filter(e=>types.includes(e.type));
+  return ev[ev.length-1] || null; }
+function minsAgo(e){ return e ? Math.round((Date.now()-new Date(e.created_at))/60000) : 9999; }
+
+/* 지금 할 일 한 줄 */
+function nowText(child){
+  const ev = todayEvents(child), last = ev[ev.length-1];
+  const name = CHILDREN[child];
+  if (last && last.type==="sleep" && minsAgo(last) < 180)
+    return "자는 중이에요. 깨우지 마세요.";
+  const solids = ev.filter(e=>e.type==="solids").length;
+  const lastSolids = lastOf(child,["solids"]), lastMilk = lastOf(child,["formula","breast"]);
+  const hour = new Date().getHours() + new Date().getMinutes()/60;
+  if (hour < 6) return "새벽수유예요. 먹고 나면 다시 재우세요";
+  if (hour >= 19.5) return "막수 준비해요. 밤 8:30 분유 240ml";
+  if (lastSolids && minsAgo(lastSolids) < 120 && (!lastMilk || lastMilk.created_at < lastSolids.created_at))
+    return "이유식 먹었어요. 분유는 "+fmtTime(new Date(new Date(lastSolids.created_at).getTime()+2*3600e3))+"쯤";
+  if (solids < state.meals_per_day && lastMilk && minsAgo(lastMilk) >= 120)
+    return "이유식 130g 먹을 시간이에요";
+  if (lastMilk && minsAgo(lastMilk) >= 180) return "분유 120ml 먹을 시간이에요";
+  if (last && last.type==="fuss") return "보채요. 기저귀 → 트림 → 졸림 → 배고픔 순서로 봐주세요";
+  return "잘 놀면 그대로 두세요";
+}
+
+/* ---------- 렌더링 ---------- */
+function render(){
+  /* 취소 버튼 */
+  const last = state.events[0];
+  const undo = document.getElementById("undoBtn");
+  undo.disabled = !last;
+  document.getElementById("undoSub").textContent = last
+    ? fmtTime(last.created_at)+" · "+CHILDREN[last.child]+" "+TYPES[last.type]+(last.amount?(" "+last.amount+(last.type==="solids"?"g":"ml")):"")+" 지우기"
+    : "지울 기록이 없어요";
+  /* 아이 카드 */
+  document.getElementById("kids").innerHTML = ["sijun","siho"].map(child=>`
+    <div class="kid ${child}"><img data-asset="${child}" alt="${CHILDREN[child]}" style="width:100%;border-radius:16px;display:block;margin-bottom:10px">
+      <h2>${CHILDREN[child]}</h2>
+      <div class="now">지금: ${nowText(child)}</div>
+      <div class="grid">
+        <button class="big c-wake" onclick="record('${child}','wake')">☀ 기상</button>
+        <button class="big c-sleep" onclick="record('${child}','sleep')">🌙 낮잠</button>
+        <button class="big c-breast" onclick="record('${child}','breast')">모유</button>
+        <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
+        <button class="big c-fuss" onclick="record('${child}','fuss')">보채요</button>
+        <button class="big c-sleepy" onclick="record('${child}','sleepy')">졸려요</button>
+        <button class="big c-play" onclick="record('${child}','play')">잘 놀아요</button>
+      </div>
+      <div class="label">🍼 분유</div>
+      <div class="amounts">${[60,120,180,240].map(a=>
+        `<button class="c-formula" onclick="record('${child}','formula',${a})">${a}</button>`).join("")}</div>
+      <div class="label">🍚 이유식</div>
+      <div class="amounts" style="grid-template-columns:repeat(3,1fr)">${[100,130,150].map(a=>
+        `<button class="c-solids" onclick="record('${child}','solids',${a})">${a}g</button>`).join("")}</div>
+    </div>`).join("");
+  document.getElementById("frameMeals").textContent =
+    "이유식은 하루 "+state.meals_per_day+"번, 한 번 130g이에요.";
+  /* 타임라인 */
+  const today=new Date().toDateString();
+  document.getElementById("timeline").innerHTML = `<div class="tl-cols">`+
+    ["sijun","siho"].map(child=>`<div class="tl-col ${child}"><h3>${CHILDREN[child]}</h3>`+
+      (state.events.filter(e=>e.child===child&&new Date(e.created_at).toDateString()===today)
+        .slice().reverse().map(e=>`
+        <div class="tl-row"><span>${({wake:"☀️",sleep:"🌙",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):""}</span>
+        <button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
+        || "<p>아직 기록이 없어요</p>")+"</div>").join("")+"</div>";
+  /* 설정 */
+  document.getElementById("settingsBox").innerHTML = `
+    <p>글씨체</p>
+    <div class="childPick" style="grid-template-columns:1fr 1fr 1fr">
+      <button onclick="setFont('poor')">동글동글</button>
+      <button onclick="setFont('plex')">단정한 글씨</button>
+      <button onclick="setFont('serif')">책 느낌</button>
+      <button onclick="setFont('melody')">아기자기</button>
+    </div>` + (role==="admin" ? `
+    <p>이유식 하루 횟수</p>
+    <div class="childPick">
+      <button class="${state.meals_per_day===2?"on":""}" onclick="setMeals(2)">2번</button>
+      <button class="${state.meals_per_day===3?"on":""}" onclick="setMeals(3)">3번</button>
+    </div>` : "<p>이유식 횟수는 관리자만 바꿀 수 있어요</p>");
+  renderItems(); renderNotes(); renderDiary();
+  const unread = state.notes.filter(n=>!n.confirmed_at).length;
+  const badge=document.getElementById("noteBadge");
+  badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
+}
+
+/* ---------- 기록 + 피드백 ---------- */
+async function record(child, type, amount){
+  try {
+    await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
+    await refresh(); showFeedback(child, type, amount);
+  } catch(e){ toast(e.message); }
+}
+function showFeedback(child, type, amount){
+  const name=CHILDREN[child]; let msg="", choices=[];
+  const close={label:"알겠어요", gray:true, fn:hideFeedback};
+  if (type==="fuss"){
+    const lastSolids=lastOf(child,["solids"]), lastMilk=lastOf(child,["formula","breast"]);
+    const lastSleep=lastOf(child,["sleep","wake"]);
+    if (lastSolids && minsAgo(lastSolids)>=90 && minsAgo(lastSolids)<180 && (!lastMilk||lastMilk.created_at<lastSolids.created_at)){
+      msg=name+" 분유 60ml 줘보세요";
+      choices=[{label:"분유 60ml 줬어요",fn:()=>{hideFeedback();record(child,"formula",60);}},close];
+    } else if (minsAgo(lastMilk)>=150){
+      msg=name+" 배고플 수 있어요. 분유 120ml 줘보세요";
+      choices=[{label:"분유 120ml 줬어요",fn:()=>{hideFeedback();record(child,"formula",120);}},close];
+    } else if (lastSleep && lastSleep.type==="wake" && minsAgo(lastSleep)>=120){
+      msg=name+" 졸릴 수 있어요. 재워보세요";
+      choices=[{label:"재웠어요",fn:()=>{hideFeedback();record(child,"sleep");}},close];
+    } else {
+      msg="기저귀 → 트림 → 안아주기 순서로 봐주세요";
+      choices=[close];
+    }
+  } else if (type==="solids"){
+    msg=name+" 이유식 "+amount+"g 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. 분유는 2~3시간 뒤예요";
+    choices=[close];
+  } else if (type==="formula"){
+    msg=name+" 분유 "+amount+"ml 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. 다음은 "+nowText(child);
+    choices=[close];
+  } else if (type==="sleep"){
+    msg=name+" 자요. 깨우지 마세요";
+    choices=[close];
+  } else if (type==="wake"){
+    msg=name+" 일어났어요. "+nowText(child);
+    choices=[close];
+  } else if (type==="breast"){
+    msg=name+" 모유 기록했어요."+(new Date().getHours()<6?"":" 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요.")+" 다음은 "+nowText(child);
+    choices=[{label:"분유 60ml도 줬어요",fn:()=>{hideFeedback();record(child,"formula",60);}},close];
+  } else if (type==="sleepy"){
+    msg=name+" 졸려요. 재워보세요";
+    choices=[{label:"재웠어요",fn:()=>{hideFeedback();record(child,"sleep");}},close];
+  } else {
+    msg=name+" "+TYPES[type]+" 기록했어요. 다음은 "+nowText(child);
+    choices=[close];
+  }
+  const fb=document.getElementById("feedback");
+  fb.querySelector(".msg").textContent=msg;
+  const box=fb.querySelector(".choices"); box.innerHTML="";
+  choices.forEach(c=>{ const b=document.createElement("button"); b.textContent=c.label;
+    if(c.gray) b.className="gray"; b.onclick=c.fn; box.appendChild(b); });
+  fb.classList.remove("hidden");
+}
+function hideFeedback(){ document.getElementById("feedback").classList.add("hidden"); }
+
+document.getElementById("undoBtn").onclick = async ()=>{
+  try { const e=await rpc("app_undo_last",{p_pin:pin});
+    toast(e ? "지웠어요" : "지울 기록이 없어요"); await refresh(); }
+  catch(err){ toast(err.message); }
+};
+let armedEvent=null;
+async function deleteEvent(id,btn){
+  if(armedEvent!==id){ armedEvent=id; if(btn)btn.textContent="정말 삭제";
+    toast("한 번 더 누르면 지워져요"); return; }
+  try { await rpc("app_delete_event",{p_pin:pin,p_id:id}); await refresh(); }
+  catch(e){ toast(e.message); }
+}
+async function setMeals(n){
+  try { await rpc("app_set_meals",{p_pin:pin,p_meals:n}); await refresh(); toast("바꿨어요"); }
+  catch(e){ toast(e.message); }
+}
+
+
+/* ---------- 일기 통계 ---------- */
+function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function statsFor(child, from, to){
+  const ev=state.events.filter(e=>e.child===child)
+    .map(e=>({...e,t:new Date(e.created_at)})).sort((a,b)=>a.t-b.t);
+  const inRange=ev.filter(e=>e.t>=from&&e.t<to);
+  let napMin=0, napCount=0, sleepAt=null;
+  ev.forEach(e=>{
+    if(e.type==="sleep") sleepAt=e.t;
+    if(e.type==="wake"&&sleepAt){
+      const a=Math.max(sleepAt,from), b=Math.min(e.t,to);
+      if(b>a){ napMin+=(b-a)/60000; if(sleepAt>=from&&sleepAt<to) napCount++; }
+      sleepAt=null;
+    }
+  });
+  if(sleepAt&&sleepAt<to){ const a=Math.max(sleepAt,from), b=Math.min(new Date(),to);
+    if(b>a){ napMin+=(b-a)/60000; if(sleepAt>=from) napCount++; } }
+  const sum=(type)=>inRange.filter(e=>e.type===type).reduce((n,e)=>n+(e.amount||0),0);
+  return {napCount, napMin:Math.round(napMin), formula:sum("formula"),
+    solids:sum("solids"), solidsCount:inRange.filter(e=>e.type==="solids").length,
+    breast:inRange.filter(e=>e.type==="breast").length, bath:inRange.filter(e=>e.type==="bath").length};
+}
+function fmtDur(min){ const h=Math.floor(min/60), m=min%60;
+  return h? h+"시간"+(m?" "+m+"분":"") : m+"분"; }
+function statCard(child, title, st, prev, avgDays){
+  let comment="";
+  if(prev){
+    const dF=st.formula-prev.formula, dS=st.solids-prev.solids, dN=st.napMin-prev.napMin;
+    const parts=[];
+    if(dF) parts.push("분유 "+(dF>0?"+":"")+dF+"ml");
+    if(dS) parts.push("이유식 "+(dS>0?"+":"")+dS+"g");
+    if(dN) parts.push("잠 "+(dN>0?"+":"-")+fmtDur(Math.abs(dN)));
+    comment=parts.length? "어제보다 "+parts.join(", ") : "어제와 비슷해요";
+  }
+  const d=avgDays||1, r=(v)=>(Math.round(v/d*10)/10).toString().replace(".0","");
+  return `<div class="tl-col ${child}"><h3>${CHILDREN[child]}${avgDays?" 하루 평균":""}</h3>
+    <p>🌙 낮잠 ${r(st.napCount)}번 · ${avgDays?"하루 ":"총 "}${fmtDur(Math.round(st.napMin/d))}</p>
+    <p>🍼 분유 ${r(st.formula)}ml</p>
+    <p>🥣 이유식 ${r(st.solidsCount)}번 · ${r(st.solids)}g</p>
+    <p>🤱 모유 ${r(st.breast)}번 · 🛁 목욕 ${r(st.bath)}번</p>
+    ${comment?`<p><b>${comment}</b></p>`:""}</div>`;
+}
+
+function trendHtml(){
+  const today=dayStart(new Date());
+  const days=[...Array(14)].map((_,i)=>{ const d=new Date(today); d.setDate(d.getDate()-(13-i)); return d; });
+  const rows=days.map(d=>{
+    const next=new Date(d); next.setDate(next.getDate()+1);
+    const a=statsFor("sijun",d,next), b=statsFor("siho",d,next);
+    const bar=(v,max,color)=>`<div style="height:14px;background:#eee;border-radius:7px;overflow:hidden"><div style="height:100%;width:${Math.min(100,v/max*100)}%;background:${color}"></div></div>`;
+    return `<div style="margin:12px 0"><b>${d.getMonth()+1}/${d.getDate()}</b>
+      <div>시준 🍼${a.formula} 🥣${a.solids} 🌙${fmtDur(a.napMin)}</div>${bar(a.formula,700,"#e6c65c")}
+      <div>시호 🍼${b.formula} 🥣${b.solids} 🌙${fmtDur(b.napMin)}</div>${bar(b.formula,700,"#7fb8dd")}</div>`;
+  }).join("");
+  return `<h2>최근 14일 변화</h2><p>막대는 분유량이에요. 시준 노랑, 시호 하늘.</p>${rows}`;
+}
+function moveDiary(n){
+  const cur=window._diaryDate?new Date(window._diaryDate+"T00:00:00"):new Date();
+  cur.setDate(cur.getDate()+n);
+  window._diaryDate=cur.toISOString().slice(0,10); renderDiary();
+}
+function renderDiary(){
+  const box=document.getElementById("diaryBox"); if(!box||!state.events) return;
+  const today=dayStart(new Date()), tomorrow=new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  const yesterday=new Date(today); yesterday.setDate(yesterday.getDate()-1);
+  const weekStart=new Date(today); weekStart.setDate(weekStart.getDate()-((today.getDay()+6)%7));
+  const monthStart=new Date(today.getFullYear(),today.getMonth(),1);
+  const section=(title,from,to,prevFrom,prevTo,avgDays)=>`<h2>${title}</h2><div class="tl-cols">`+
+    ["sijun","siho"].map(c=>statCard(c,title,statsFor(c,from,to),
+      prevFrom?statsFor(c,prevFrom,prevTo):null,avgDays)).join("")+"</div>";
+  const sel=window._diaryDate||today.toISOString().slice(0,10);
+  const selDay=dayStart(sel+"T00:00:00"), selNext=new Date(selDay); selNext.setDate(selNext.getDate()+1);
+  const selPrev=new Date(selDay); selPrev.setDate(selPrev.getDate()-1);
+  box.innerHTML =
+    `<h2>날짜 골라보기</h2>
+     <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px">
+       <button class="big c-play" onclick="moveDiary(-1)">◀ 전날</button>
+       <div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div>
+       <button class="big c-play" onclick="moveDiary(1)">다음날 ▶</button>
+     </div>
+     <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
+    section(sel+" 일기",selDay,selNext,selPrev,selDay)+
+    section("오늘 일기",today,tomorrow,yesterday,today)+
+    section("이번 주 브리핑 (하루 평균)",weekStart,tomorrow,null,null,Math.round((tomorrow-weekStart)/86400000))+
+    section("이번 달 통계 (하루 평균)",monthStart,tomorrow,null,null,Math.round((tomorrow-monthStart)/86400000))+trendHtml()+
+    `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
+}
+
+function setFont(name){
+  const fonts={poor:'"Poor Story"',plex:'"IBM Plex Sans KR"',serif:'"Noto Serif KR"',melody:'"Hi Melody"'};
+  document.body.style.fontFamily=(fonts[name]||fonts.poor)+',-apple-system,"Apple SD Gothic Neo",sans-serif';
+  localStorage.setItem("twins_font",name); toast("글씨체를 바꿨어요");
+}
+setFont(localStorage.getItem("twins_font")||"poor");
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["home","items","diary","notes"].forEach(t=>
+    document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
+  hideFeedback();
+});
+
+/* ---------- 물건 찾기 ---------- */
+function renderItems(){
+  document.getElementById("itemGrid").innerHTML =
+    state.items.map(i=>`<button onclick="showItem('${i.id}')">${esc(i.name)}</button>`).join("") +
+    (role==="admin" ? `<button style="border-style:dashed" onclick="showItem(null)">＋ 물건 추가</button>` : "");
+  if (selectedItem !== undefined && selectedItem !== "none") {
+    const item = state.items.find(i=>i.id===selectedItem);
+    if (item || selectedItem===null) drawItemDetail(item||null);
+  }
+}
+function showItem(id){ selectedItem=id; editPinPos=null; pickedRoom=null; editName=null; editDetail=null;
+  drawItemDetail(state.items.find(i=>i.id===id)||null);
+  document.getElementById("itemDetail").scrollIntoView({behavior:"smooth"}); }
+function drawItemDetail(item){
+  const box=document.getElementById("itemDetail"); box.classList.remove("hidden");
+  const mark=document.getElementById("pinMark");
+  const pos = editPinPos || (item && item.pin_x!=null ? {x:item.pin_x,y:item.pin_y} : null);
+  if (pos){ mark.classList.remove("hidden");
+    mark.style.left=pos.x+"%"; mark.style.top=pos.y+"%"; }
+  else mark.classList.add("hidden");
+  document.getElementById("itemWhere").innerHTML = item
+    ? ((item.room||item.detail||item.pin_x!=null)
+        ? `${esc(item.name)}<br>${[item.room,item.detail].filter(Boolean).map(esc).join(" · ")||"평면도 핀 위치"}`
+        : `${esc(item.name)}<br>위치가 아직 없어요`)
+    : "새 물건";
+  const admin=document.getElementById("itemAdmin");
+  if (role!=="admin"){ admin.innerHTML=""; return; }
+  admin.innerHTML = `<div class="adminBox"><h3>관리자: 위치 정하기</h3>
+    <input id="itName" placeholder="물건 이름" value="${esc(editName!=null?editName:(item?item.name:""))}">
+    <div class="roomGrid">${ROOMS.map(r=>
+      `<button data-room="${r}" class="${(pickedRoom||(item&&item.room))===r?"on":""}"
+        onclick="pickRoom(this)">${r}</button>`).join("")}</div>
+    <input id="itDetail" placeholder="자세한 위치 (예: 흰색 서랍장 맨 윗칸)" value="${esc(editDetail!=null?editDetail:(item&&item.detail?item.detail:""))}">
+    <p style="font-size:21px">평면도를 눌러 핀 위치를 정하세요</p>
+    <button class="save" onclick="saveItem()">저장</button>
+    ${item?`<button class="danger" onclick="deleteItem()">이 물건 삭제</button>`:""}
+  </div>`;
+}
+let pickedRoom=null, editName=null, editDetail=null;
+function pickRoom(btn){ pickedRoom=btn.dataset.room;
+  document.querySelectorAll(".roomGrid button").forEach(b=>b.classList.toggle("on",b===btn)); }
+document.getElementById("planImg").onclick = (ev)=>{
+  if (role!=="admin") return;
+  const r=ev.target.getBoundingClientRect();
+  const n=document.getElementById("itName"), d=document.getElementById("itDetail");
+  if(n) editName=n.value; if(d) editDetail=d.value;
+  editPinPos={ x:Math.round((ev.clientX-r.left)/r.width*1000)/10,
+               y:Math.round((ev.clientY-r.top)/r.height*1000)/10 };
+  drawItemDetail(state.items.find(i=>i.id===selectedItem)||null);
+  toast("핀 위치를 정했어요. 저장을 누르세요");
+};
+async function saveItem(){
+  const item=state.items.find(i=>i.id===selectedItem);
+  const name=document.getElementById("itName").value.trim();
+  if(!name){ toast("이름을 입력하세요"); return; }
+  const pos=editPinPos || (item&&item.pin_x!=null?{x:item.pin_x,y:item.pin_y}:null);
+  try { await rpc("app_save_item",{ p_pin:pin, p_id:item?item.id:null, p_name:name,
+      p_room:pickedRoom||(item?item.room:null),
+      p_detail:document.getElementById("itDetail").value.trim()||null,
+      p_pin_x:pos?pos.x:null, p_pin_y:pos?pos.y:null });
+    pickedRoom=null; editPinPos=null; editName=null; editDetail=null; toast("저장했어요"); await refresh(); }
+  catch(e){ toast(e.message); }
+}
+async function deleteItem(){
+  if(!confirm("이 물건을 지울까요?")) return;
+  try { await rpc("app_delete_item",{p_pin:pin,p_id:selectedItem});
+    selectedItem="none"; document.getElementById("itemDetail").classList.add("hidden");
+    await refresh(); } catch(e){ toast(e.message); }
+}
+
+/* ---------- 남길말 ---------- */
+document.querySelectorAll(".childPick button").forEach(b=>b.onclick=()=>{
+  noteChild = noteChild===b.dataset.child ? null : b.dataset.child;
+  document.querySelectorAll(".childPick button").forEach(x=>
+    x.classList.toggle("on", x.dataset.child===noteChild));
+});
+const PRESETS = [
+  {t:"분유 다 썼어요, 사주세요", c:"blue"}, {t:"기저귀 다 썼어요, 사주세요", c:"blue"},
+  {t:"로션 다 썼어요, 사주세요", c:"blue"}, {t:"연고 다 썼어요, 사주세요", c:"blue"},
+  {t:"엉덩이 발진 있어요", c:"", child:true}, {t:"엉덩이 발진 없어요", c:"green", child:true},
+  {t:"상처 발견했어요", c:"", child:true, wound:true},
+  {t:"손톱 깎아야 할 것 같아요", c:"purple", child:true},
+];
+document.getElementById("notePresets").innerHTML = PRESETS.map((p,i)=>
+  `<button class="${p.c}" onclick="presetNote(${i})">${p.t}</button>`).join("");
+async function presetNote(i){
+  const p=PRESETS[i];
+  if (p.child && !noteChild){ toast("먼저 시준·시호를 눌러주세요"); return; }
+  let text=p.t;
+  if (p.wound){ const where=prompt("어디에 상처가 있나요? (예: 이마)");
+    if(where) text="상처 발견했어요: "+where; }
+  await addNote(text, p.child?noteChild:null);
+}
+async function addNote(text, child){
+  try { await rpc("app_add_note",{p_pin:pin,p_text:text,p_child:child});
+    toast("남겼어요"); await refresh(); } catch(e){ toast(e.message); }
+}
+document.getElementById("noteSave").onclick = async ()=>{
+  const v=document.getElementById("noteInput").value.trim();
+  if(!v){ toast("내용을 써주세요"); return; }
+  await addNote(v, noteChild);
+  document.getElementById("noteInput").value="";
+};
+function renderNotes(){
+  document.getElementById("noteList").innerHTML = state.notes.map(n=>`
+    <div class="note-row ${n.confirmed_at?"done":""}">
+      <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
+      ${esc(n.text)}
+      ${role==="admin"?`<div class="acts">
+        ${n.confirmed_at?"":`<button style="background:#43a047" onclick="confirmNote('${n.id}')">확인했어요</button>`}
+        <button style="background:#e53935" onclick="deleteNote('${n.id}',this)">삭제</button></div>`:""}
+    </div>`).join("") || "<p style='font-size:24px'>아직 남긴 말이 없어요</p>";
+}
+async function confirmNote(id){
+  try { await rpc("app_confirm_note",{p_pin:pin,p_id:id}); await refresh(); }
+  catch(e){ toast(e.message); } }
+let armedDelete=null;
+async function deleteNote(id,btn){
+  if(armedDelete!==id){ armedDelete=id; if(btn){btn.textContent="정말 삭제";} toast("한 번 더 누르면 지워져요"); return; }
+  armedDelete=null;
+  try { await rpc("app_delete_note",{p_pin:pin,p_id:id}); await refresh(); }
+  catch(e){ toast(e.message); } }
+</script>
+</body>
+</html>
