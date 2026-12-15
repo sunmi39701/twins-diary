@@ -529,15 +529,22 @@ function showFeedback(child, type, amount){
   fb.classList.remove("hidden");
 }
 function showLeftover(child,type,amount){
-  const unit=type==="solids"?"g":"ml";
+  const unit=type==="solids"?"g":"ml"; let left=10;
   const fb=document.getElementById("feedback");
-  fb.querySelector(".msg").textContent="남긴 양을 눌러주세요";
   const box=fb.querySelector(".choices"); box.innerHTML="";
-  for(let left=10; left<=amount; left+=10){
-    const b=document.createElement("button"); b.textContent=left+unit+" 남겼어요";
-    b.onclick=()=>adjustAmount(child,type,amount-left); box.appendChild(b);
-  }
-  const c=document.createElement("button"); c.textContent="다 먹었어요"; c.className="gray"; c.onclick=hideFeedback; box.appendChild(c);
+  const render=()=>{
+    fb.querySelector(".msg").textContent="남긴 양 "+left+unit;
+    box.innerHTML="";
+    const minus=document.createElement("button"); minus.textContent="−10";
+    minus.onclick=()=>{left=Math.max(10,left-10);render();};
+    const plus=document.createElement("button"); plus.textContent="+10";
+    plus.onclick=()=>{left=Math.min(amount,left+10);render();};
+    const ok=document.createElement("button"); ok.textContent="이만큼 남겼어요";
+    ok.onclick=()=>adjustAmount(child,type,amount-left);
+    const done=document.createElement("button"); done.textContent="다 먹었어요"; done.className="gray"; done.onclick=hideFeedback;
+    [minus,plus,ok,done].forEach(b=>box.appendChild(b));
+  };
+  render();
 }
 async function adjustAmount(child,type,actual){
   const last=lastOf(child,[type]); if(!last){hideFeedback();return;}
