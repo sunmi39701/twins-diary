@@ -644,10 +644,13 @@ const heimlichSteps=[
 let heimlichIndex=0;
 function speakStep(){
  const text=heimlichSteps[heimlichIndex];
- document.getElementById("heimlichBox").innerHTML="<p>"+(heimlichIndex+1)+"단계. "+text+"</p>"+
- '<button class="big c-solids" style="width:100%" onclick="nextHeimlich()">다음 단계</button>';
+ const pics=["👶⬇️","✋💥💥💥💥💥","👆👆💥💥💥💥💥","👀🚫👆","📞119 ❤️"];
+ document.getElementById("heimlichBox").innerHTML=
+ '<div style="font-size:90px;text-align:center;background:#fff;border-radius:24px;padding:24px">'+pics[heimlichIndex]+'</div>'+
+ "<p style='font-size:34px;font-weight:900'>"+(heimlichIndex+1)+"단계. "+text+"</p>";
  const u=new SpeechSynthesisUtterance(text); u.lang="ko-KR"; u.rate=0.9;
- speechSynthesis.cancel(); speechSynthesis.speak(u);
+ speechSynthesis.cancel(); u.onend=()=>{ if(heimlichIndex<heimlichSteps.length-1) setTimeout(nextHeimlich,1200); };
+ speechSynthesis.speak(u);
 }
 function startHeimlich(){ heimlichIndex=0; speakStep(); }
 function nextHeimlich(){ heimlichIndex=Math.min(heimlichIndex+1,heimlichSteps.length-1); speakStep(); }
