@@ -655,7 +655,7 @@ function nextHeimlich(){ heimlichIndex=Math.min(heimlichIndex+1,heimlichSteps.le
 /* ---------- 탭 ---------- */
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["home","items","diary","notes"].forEach(t=>
+  ["home","items","diary","emergency","notes"].forEach(t=>
     document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
   hideFeedback();
 });
