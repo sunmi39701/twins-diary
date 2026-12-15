@@ -172,6 +172,8 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
   .tabs button{font-size:24px}
   .noteGrid button{font-size:27px}
   @media(max-width:700px){.big{font-size:22px}.amounts button{font-size:20px}.tabs button{font-size:19px}}
+  button { transition:transform .08s, filter .08s; -webkit-tap-highlight-color:transparent; }
+  button:active { transform:scale(.94); filter:brightness(.88); }
 </style>
 </head>
 <body>
@@ -526,10 +528,12 @@ function render(){
 
 /* ---------- 기록 + 피드백 ---------- */
 async function record(child, type, amount){
+  const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date().toISOString()};
+  state.events.unshift(temp); render(); showFeedback(child, type, amount);
   try {
     await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
-    await refresh(); showFeedback(child, type, amount);
-  } catch(e){ toast(e.message); }
+    refresh();
+  } catch(e){ state.events=state.events.filter(x=>x.id!==temp.id); render(); toast(e.message); }
 }
 function showFeedback(child, type, amount){
   const name=CHILDREN[child]; let msg="", choices=[];
