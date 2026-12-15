@@ -420,13 +420,13 @@ function render(){
       <h2>${CHILDREN[child]}</h2>
       <div class="now">지금: ${nowText(child)}</div>
       <div class="grid">
-        <button class="big c-wake" onclick="record('${child}','wake')">☀ 기상</button>
-        <button class="big c-sleep" onclick="record('${child}','sleep')">🌙 낮잠</button>
-        <button class="big c-breast" onclick="record('${child}','breast')">모유</button>
+        <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
+        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button>
+        <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
         <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
-        <button class="big c-fuss" onclick="record('${child}','fuss')">보채요</button>
-        <button class="big c-sleepy" onclick="record('${child}','sleepy')">졸려요</button>
-        <button class="big c-play" onclick="record('${child}','play')">잘 놀아요</button>
+        <button class="big c-fuss" onclick="record('${child}','fuss')">😢 보채요</button>
+        <button class="big c-sleepy" onclick="record('${child}','sleepy')">🥱 졸려요</button>
+        <button class="big c-play" onclick="record('${child}','play')">🧸 잘 놀아요</button>
       </div>
       <div class="label">🍼 분유 (1스푼+물 50ml=60ml)</div>
       <div class="amounts">${[60,120,180,240].map(a=>
