@@ -428,9 +428,9 @@ function render(){
         <button class="big c-sleepy" onclick="record('${child}','sleepy')">졸려요</button>
         <button class="big c-play" onclick="record('${child}','play')">잘 놀아요</button>
       </div>
-      <div class="label">🍼 분유</div>
+      <div class="label">🍼 분유 (1스푼+물 50ml=60ml)</div>
       <div class="amounts">${[60,120,180,240].map(a=>
-        `<button class="c-formula" onclick="record('${child}','formula',${a})">${a}</button>`).join("")}</div>
+        `<button class="c-formula" onclick="record('${child}','formula',${a})">${a/60}스푼<br><small>(${a}ml)</small></button>`).join("")}</div>
       <div class="label">🍚 이유식</div>
       <div class="amounts" style="grid-template-columns:repeat(3,1fr)">${[100,130,150].map(a=>
         `<button class="c-solids" onclick="record('${child}','solids',${a})">${a}g</button>`).join("")}</div>
