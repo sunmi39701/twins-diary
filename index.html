@@ -859,9 +859,10 @@ document.querySelectorAll(".childPick button").forEach(b=>b.onclick=()=>{
 const PRESETS = [
   {t:"분유 다 썼어요, 사주세요", c:"blue"}, {t:"기저귀 다 썼어요, 사주세요", c:"blue"},
   {t:"로션 다 썼어요, 사주세요", c:"blue"}, {t:"연고 다 썼어요, 사주세요", c:"blue"},
-  {t:"엉덩이 발진 있어요", c:"", child:true}, {t:"엉덩이 발진 없어요", c:"green", child:true},
+  {t:"엉덩이 발진 있어요", c:"", child:true}, {t:"토했어요", c:"", child:true},
   {t:"상처 발견했어요", c:"", child:true, wound:true},
   {t:"손톱 깎아야 할 것 같아요", c:"purple", child:true},
+  {t:"콧물·기침 있어요", c:"", child:true}, {t:"부딪혔어요", c:"", child:true},
 ];
 document.getElementById("notePresets").innerHTML = PRESETS.map((p,i)=>
   `<button class="${p.c}" onclick="presetNote(${i})">${p.t}</button>`).join("");
