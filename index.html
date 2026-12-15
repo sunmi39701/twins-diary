@@ -530,14 +530,13 @@ function showFeedback(child, type, amount){
 }
 function showLeftover(child,type,amount){
   const unit=type==="solids"?"g":"ml";
-  const steps=type==="solids"?[0,30,50,80,100,130]:[0,30,60,90,120,180];
   const fb=document.getElementById("feedback");
-  fb.querySelector(".msg").textContent="실제로 먹은 양을 눌러주세요";
+  fb.querySelector(".msg").textContent="남긴 양을 눌러주세요";
   const box=fb.querySelector(".choices"); box.innerHTML="";
-  steps.filter(a=>a<amount).forEach(a=>{
-    const b=document.createElement("button"); b.textContent=a+unit+" 먹었어요";
-    b.onclick=()=>adjustAmount(child,type,a); box.appendChild(b);
-  });
+  for(let left=10; left<=amount; left+=10){
+    const b=document.createElement("button"); b.textContent=left+unit+" 남겼어요";
+    b.onclick=()=>adjustAmount(child,type,amount-left); box.appendChild(b);
+  }
   const c=document.createElement("button"); c.textContent="그대로 둘게요"; c.className="gray"; c.onclick=hideFeedback; box.appendChild(c);
 }
 async function adjustAmount(child,type,actual){
