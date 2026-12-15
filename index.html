@@ -466,7 +466,7 @@ function render(){
       <button class="${state.meals_per_day===3?"on":""}" onclick="setMeals(3)">3번</button>
     </div>` : "<p>이유식 횟수는 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary();
-  const unread = state.notes.filter(n=>!n.confirmed_at).length;
+  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 )/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
   badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
 }
@@ -885,7 +885,7 @@ document.getElementById("noteSave").onclick = async ()=>{
   document.getElementById("noteInput").value="";
 };
 function renderNotes(){
-  document.getElementById("noteList").innerHTML = state.notes.map(n=>`
+  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 )/.test(n.text)).map(n=>`
     <div class="note-row ${n.confirmed_at?"done":""}">
       <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
       ${esc(n.text)}
