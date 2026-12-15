@@ -388,6 +388,7 @@ function nowText(child){
 
 /* ---------- 렌더링 ---------- */
 function render(){
+  loadAssets();
   /* 취소 버튼 */
   const last = state.events[0];
   const undo = document.getElementById("undoBtn");
