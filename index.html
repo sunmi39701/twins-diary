@@ -398,7 +398,7 @@ function render(){
     : "지울 기록이 없어요";
   /* 아이 카드 */
   document.getElementById("kids").innerHTML = ["sijun","siho"].map(child=>`
-    <div class="kid ${child}"><img data-asset="${child}" alt="${CHILDREN[child]}" style="width:100%;border-radius:16px;display:block;margin-bottom:10px">
+    <div class="kid ${child}"><img data-asset="${child}" alt="${CHILDREN[child]}" style="width:min(100%,260px);border-radius:16px;display:block;margin:0 auto 10px">
       <h2>${CHILDREN[child]}</h2>
       <div class="now">지금: ${nowText(child)}</div>
       <div class="grid">
