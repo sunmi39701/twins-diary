@@ -393,7 +393,7 @@ function nowText(child){
   const nightFeed = hour < 8 && solids===0 && !ev.some(e=>e.type==="play");
   if (hour < 6) return "새벽수유예요. 먹고 나면 다시 재우세요";
   if (nightFeed && last && last.type==="breast")
-    return "새벽수유 뒤예요. 다시 재우고, 깨면 첫수를 주세요";
+    return "새벽수유 뒤 자는 중이에요. 깨면 첫수를 주세요";
   if (hour >= 19.5) return "막수 준비해요. 밤 8:30 분유 240ml";
   if (lastSolids && minsAgo(lastSolids) < 120 && (!lastMilk || lastMilk.created_at < lastSolids.created_at))
     return "이유식 먹었어요. 분유는 "+fmtTime(new Date(new Date(lastSolids.created_at).getTime()+2*3600e3))+"쯤";
