@@ -504,7 +504,7 @@ function render(){
       (state.events.filter(e=>e.child===child&&new Date(e.created_at).toDateString()===today)
         .slice().reverse().map(e=>`
         <div class="tl-row"><span>${({wake:"☀️",sleep:"🌙",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):""}</span>
-        <button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
+        ${e.amount?`<button class="del" onclick="editAmount('${e.id}')">수정</button>`:""}<button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
         || "<p>아직 기록이 없어요</p>")+"</div>").join("")+"</div>";
   /* 설정 */
   document.getElementById("settingsBox").innerHTML = `
@@ -655,6 +655,24 @@ document.getElementById("undoBtn").onclick = async ()=>{
   catch(err){ toast(err.message); }
 };
 let armedEvent=null;
+function editAmount(id){
+  const e=state.events.find(x=>x.id===id); if(!e)return;
+  let amt=e.amount; const unit=e.type==="solids"?"g":"ml";
+  const box=document.getElementById("feedback");
+  const draw=()=>{ box.innerHTML=`<div class="fb-msg">${CHILDREN[e.child]} ${TYPES[e.type]} ${amt}${unit}로 바꿀까요? 시각은 그대로예요</div>
+    <div class="fb-choices"><button onclick="window._amt-=10;window._drawAmt()">−10</button>
+    <button onclick="window._amt+=10;window._drawAmt()">+10</button>
+    <button onclick="saveAmount('${id}')">저장</button>
+    <button class="gray" onclick="hideFeedback()">닫기</button></div>`; box.classList.remove("hidden"); };
+  window._amt=amt; window._drawAmt=()=>{amt=Math.max(0,window._amt);draw();}; draw();
+}
+async function saveAmount(id){
+  const amt=Math.max(0,window._amt||0);
+  const e=state.events.find(x=>x.id===id); if(e)e.amount=amt;
+  hideFeedback(); render();
+  try{ await rpc("app_update_event_amount",{p_pin:pin,p_id:id,p_amount:amt}); refresh(); toast("바꿨어요"); }
+  catch(err){ toast(err.message); refresh(); }
+}
 async function deleteEvent(id,btn){
   if(armedEvent!==id){ armedEvent=id; if(btn)btn.textContent="정말 삭제";
     toast("한 번 더 누르면 지워져요"); return; }
