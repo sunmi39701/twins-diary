@@ -336,12 +336,12 @@ if (pin.length===4) tryLogin(pin);
 
 /* ---------- 상태 새로고침 (10초 폴링) ---------- */
 let lastStateJson="";
-let assetsLoaded=false;
+let assetData=null;
 async function loadAssets(){
- if(assetsLoaded||!pin)return;
- try{const a=await rpc("app_get_assets",{p_pin:pin});
- document.querySelectorAll("[data-asset]").forEach(im=>{if(a[im.dataset.asset])im.src=a[im.dataset.asset]});
- assetsLoaded=true;}catch(e){}
+ if(!pin)return;
+ try{if(!assetData)assetData=await rpc("app_get_assets",{p_pin:pin});
+ document.querySelectorAll("[data-asset]").forEach(im=>{if(assetData[im.dataset.asset])im.src=assetData[im.dataset.asset]});
+ }catch(e){}
 }
 async function refresh(force){
   try { const next = await rpc("app_get_state", { p_pin:pin });
