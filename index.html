@@ -41,7 +41,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
              padding:18px 8px; }
   #undoBtn:disabled { background:#ccc; }
   #undoSub { display:block; font-size:19px; font-weight:700; margin-top:2px; }
-  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-top:10px; }
+  .tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:10px; }
   .tabs button { font-size:22px; font-weight:900; padding:16px 0; background:#fff;
                  border:3px solid #f0d9c0; }
   .tabs button.on { background:#ff9800; color:#fff; border-color:#ff9800; }
@@ -195,6 +195,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
       <button data-tab="home" class="on">일과</button>
       <button data-tab="items">물건 찾기</button>
       <button data-tab="diary">일기</button>
+      <button data-tab="emergency">응급</button>
       <button data-tab="notes">남길말 <span id="noteBadge" class="badge hidden"></span></button>
     </div>
   </div>
@@ -229,6 +230,12 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
     </section>
 
     <section id="tab-diary" class="hidden"><div id="diaryBox"></div></section>
+    <section id="tab-emergency" class="hidden">
+      <a href="tel:119" style="display:block;text-align:center;background:#e85d4d;color:#fff;font-size:34px;padding:28px;border-radius:18px;text-decoration:none;margin:12px 0">119 전화하기</a>
+      <a href="https://map.naver.com/p/search/응급실" target="_blank" style="display:block;text-align:center;background:#bcd9f2;color:#333;font-size:28px;padding:24px;border-radius:18px;text-decoration:none;margin:12px 0">근처 응급실 찾기</a>
+      <button class="big c-fuss" style="width:100%" onclick="startHeimlich()">아기 하임리히 안내 시작</button>
+      <div id="heimlichBox" style="font-size:28px;line-height:1.5;margin-top:18px"></div>
+    </section>
     <section id="tab-notes" class="hidden">
       <div class="label">누구 이야기인가요?</div>
       <div class="childPick">
@@ -626,6 +633,24 @@ function setFont(name){
   localStorage.setItem("twins_font",name); toast("글씨체를 바꿨어요");
 }
 setFont(localStorage.getItem("twins_font")||"poor");
+
+const heimlichSteps=[
+ "아기를 팔 위에 엎드려 눕히고, 머리가 몸보다 낮게 하세요.",
+ "손바닥 아랫부분으로 등 가운데를 다섯 번 세게 치세요.",
+ "뒤집어 가슴 가운데를 두 손가락으로 다섯 번 누르세요.",
+ "입 안에 보이는 이물질만 꺼내세요. 손가락을 깊이 넣지 마세요.",
+ "반응이 없으면 119에 전화하고 심폐소생술을 시작하세요."
+];
+let heimlichIndex=0;
+function speakStep(){
+ const text=heimlichSteps[heimlichIndex];
+ document.getElementById("heimlichBox").innerHTML="<p>"+(heimlichIndex+1)+"단계. "+text+"</p>"+
+ '<button class="big c-solids" style="width:100%" onclick="nextHeimlich()">다음 단계</button>';
+ const u=new SpeechSynthesisUtterance(text); u.lang="ko-KR"; u.rate=0.9;
+ speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function startHeimlich(){ heimlichIndex=0; speakStep(); }
+function nextHeimlich(){ heimlichIndex=Math.min(heimlichIndex+1,heimlichSteps.length-1); speakStep(); }
 
 /* ---------- 탭 ---------- */
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
