@@ -645,9 +645,9 @@ const heimlichSteps=[
 let heimlichIndex=0;
 function speakStep(){
  const text=heimlichSteps[heimlichIndex];
- const pics=["🤲👶⬇️","🖐️〰️👶","👶⬆️👆👆","👄👀✋🚫","🚑📞119"];
+ const pics=["heimlich3","heimlich1","heimlich2","heimlich4","heimlich4"];
  document.getElementById("heimlichBox").innerHTML=
- '<div style="font-size:90px;text-align:center;background:#fff;border-radius:24px;padding:24px">'+pics[heimlichIndex]+'</div>'+
+ '<img data-asset="'+pics[heimlichIndex]+'" style="width:100%;border-radius:24px;display:block">'; loadAssets(); document.getElementById("heimlichBox").innerHTML+=
  "<p style='font-size:34px;font-weight:900'>"+(heimlichIndex+1)+"단계. "+text+"</p>";
  const u=new SpeechSynthesisUtterance(text); u.lang="ko-KR"; u.rate=0.9;
  speechSynthesis.cancel(); u.onend=()=>{ if(heimlichIndex<heimlichSteps.length-1) setTimeout(nextHeimlich,1200); };
