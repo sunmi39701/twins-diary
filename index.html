@@ -494,10 +494,10 @@ function showFeedback(child, type, amount){
     }
   } else if (type==="solids"){
     msg=name+" 이유식 "+amount+"g 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. 분유는 2~3시간 뒤예요";
-    choices=[close];
+    choices=[{label:"남겼어요",fn:()=>showLeftover(child,type,amount)},close];
   } else if (type==="formula"){
     msg=name+" 분유 "+amount+"ml 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. 다음은 "+nowText(child);
-    choices=[close];
+    choices=[{label:"남겼어요",fn:()=>showLeftover(child,type,amount)},close];
   } else if (type==="sleep"){
     msg=name+" 자요. 깨우지 마세요";
     choices=[close];
@@ -527,6 +527,26 @@ function showFeedback(child, type, amount){
   choices.forEach(c=>{ const b=document.createElement("button"); b.textContent=c.label;
     if(c.gray) b.className="gray"; b.onclick=c.fn; box.appendChild(b); });
   fb.classList.remove("hidden");
+}
+function showLeftover(child,type,amount){
+  const unit=type==="solids"?"g":"ml";
+  const steps=type==="solids"?[0,30,50,80,100,130]:[0,30,60,90,120,180];
+  const fb=document.getElementById("feedback");
+  fb.querySelector(".msg").textContent="실제로 먹은 양을 눌러주세요";
+  const box=fb.querySelector(".choices"); box.innerHTML="";
+  steps.filter(a=>a<amount).forEach(a=>{
+    const b=document.createElement("button"); b.textContent=a+unit+" 먹었어요";
+    b.onclick=()=>adjustAmount(child,type,a); box.appendChild(b);
+  });
+  const c=document.createElement("button"); c.textContent="그대로 둘게요"; c.className="gray"; c.onclick=hideFeedback; box.appendChild(c);
+}
+async function adjustAmount(child,type,actual){
+  const last=lastOf(child,[type]); if(!last){hideFeedback();return;}
+  try{
+    await rpc("app_delete_event",{p_pin:pin,p_id:last.id});
+    if(actual>0) await rpc("app_add_event",{p_pin:pin,p_child:child,p_type:type,p_amount:actual});
+    await refresh(); hideFeedback(); toast(actual>0?actual+(type==="solids"?"g":"ml")+"로 고쳤어요":"기록을 지웠어요");
+  }catch(e){toast(e.message);}
 }
 function hideFeedback(){ document.getElementById("feedback").classList.add("hidden"); }
 
