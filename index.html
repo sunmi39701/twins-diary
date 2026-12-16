@@ -528,7 +528,7 @@ function render(){
     ["sijun","siho"].map(child=>`<div class="tl-col ${child}"><h3>${CHILDREN[child]}</h3>`+
       (state.events.filter(e=>e.child===child&&new Date(e.created_at).toDateString()===today)
         .slice().reverse().map(e=>`
-        <div class="tl-row"><span>${({wake:"☀️",sleep:"🌙",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):""}</span>
+        <div class="tl-row"><span>${({wake:"☀️",sleep:"🛏️",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):""}</span>
         <button class="del" onclick="editAmount('${e.id}')">수정</button><button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
         || "<p>아직 기록이 없어요</p>")+"</div>").join("")+"</div>";
   /* 설정 */
