@@ -611,7 +611,7 @@ function showFeedback(child, type, amount){
     msg=name+" "+TYPES[type]+" 기록했어요. 다음은 "+nowText(child);
     choices=[close];
   }
-  const fb=document.getElementById("feedback");
+  const fb=ensureFeedback();
   fb.querySelector(".msg").textContent=msg;
   const box=fb.querySelector(".choices"); box.innerHTML="";
   choices.forEach(c=>{ const b=document.createElement("button"); b.textContent=c.label;
@@ -620,7 +620,7 @@ function showFeedback(child, type, amount){
 }
 function showLeftover(child,type,amount){
   const unit=type==="solids"?"g":"ml"; let left=10;
-  const fb=document.getElementById("feedback");
+  const fb=ensureFeedback();
   const box=fb.querySelector(".choices"); box.innerHTML="";
   const render=()=>{
     fb.querySelector(".msg").textContent="남긴 양 "+left+unit;
@@ -649,8 +649,14 @@ async function saveNoteRecord(child,text){
   try{ await rpc("app_add_note",{p_pin:pin,p_text:text,p_child:child}); await refresh(); hideFeedback(); toast(text+" 기록했어요"); }
   catch(e){toast(e.message);}
 }
-function showPanel(msg,buttons){
+function ensureFeedback(){
   const fb=document.getElementById("feedback");
+  if(fb.children.length!==2||!fb.querySelector(".msg")||!fb.querySelector(".choices"))
+    fb.innerHTML='<div class="msg"></div><div class="choices"></div>';
+  return fb;
+}
+function showPanel(msg,buttons){
+  const fb=ensureFeedback();
   fb.querySelector(".msg").textContent=msg;
   const box=fb.querySelector(".choices"); box.innerHTML="";
   buttons.forEach(([label,fn,gray])=>{const b=document.createElement("button");b.textContent=label;if(gray)b.className="gray";b.onclick=fn;box.appendChild(b);});
@@ -690,14 +696,14 @@ function editAmount(id){
   const unit=e.type==="solids"?"g":"ml";
   const draw=()=>{
     const box=document.getElementById("feedback");
-    box.innerHTML=`<div class="fb-msg">${CHILDREN[e.child]} ${TYPES[e.type]} 수정</div>
-    <div class="fb-msg">시각 ${fmtTime(window._time)}</div>
-    <div class="fb-choices"><button onclick="window._time=new Date(window._time.getTime()-10*60000);window._drawEdit()">−10분</button>
+    box.innerHTML=`<div class="msg" style="font-size:24px">${CHILDREN[e.child]} ${TYPES[e.type]} 수정</div>
+    <div class="msg" style="font-size:24px">시각 ${fmtTime(window._time)}</div>
+    <div class="choices"><button onclick="window._time=new Date(window._time.getTime()-10*60000);window._drawEdit()">−10분</button>
     <button onclick="window._time=new Date(window._time.getTime()+10*60000);window._drawEdit()">+10분</button></div>
-    ${e.type==="formula"||e.type==="solids"?`<div class="fb-msg">양 ${window._amt}${unit}</div>
-    <div class="fb-choices"><button onclick="window._amt=Math.max(0,window._amt-10);window._drawEdit()">−10</button>
+    ${e.type==="formula"||e.type==="solids"?`<div class="msg" style="font-size:24px;margin-top:12px">양 ${window._amt}${unit}</div>
+    <div class="choices"><button onclick="window._amt=Math.max(0,window._amt-10);window._drawEdit()">−10</button>
     <button onclick="window._amt+=10;window._drawEdit()">+10</button></div>`:""}
-    <div class="fb-choices"><button onclick="saveAmount('${id}')">저장</button>
+    <div class="choices" style="margin-top:12px"><button onclick="saveAmount('${id}')">저장</button>
     <button class="gray" onclick="hideFeedback()">닫기</button></div>`;
     box.classList.remove("hidden");
   };
