@@ -593,8 +593,8 @@ function render(){
     : "지울 기록이 없어요";
   /* 아이 카드 */
   document.getElementById("kids").innerHTML = ["sijun","siho"].map(child=>`
-    <div class="kid ${child}"><img data-asset="${child}" alt="${CHILDREN[child]}" style="width:min(100%,120px);border-radius:16px;display:block;margin:0 auto 10px">
-      <h2>${CHILDREN[child]}</h2>
+    <div class="kid ${child}">
+      <h2 style="font-size:44px;margin:4px 0;color:${child==="sijun"?"#b8860b":"#1e6fa8"}">${CHILDREN[child]}</h2>
       <div class="now" data-now="${child}">지금: ${nowText(child)}</div>
       <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번</div>
       <div class="grid">
