@@ -617,10 +617,12 @@ function render(){
 
 /* ---------- 기록 + 피드백 ---------- */
 async function record(child, type, amount){
-  const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date().toISOString()};
+  const backdate=(type==="formula"||(type==="solids"&&amount))?30*60000:0;
+  const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date(Date.now()-backdate).toISOString()};
   state.events.unshift(temp); render(); showFeedback(child, type, amount);
   try {
-    await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
+    const id=await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
+    if(backdate&&id) await rpc("app_update_event_time",{p_pin:pin,p_id:id,p_created_at:temp.created_at});
     refresh();
   } catch(e){ state.events=state.events.filter(x=>x.id!==temp.id); render(); toast(e.message); }
 }
