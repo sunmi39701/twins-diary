@@ -624,7 +624,7 @@ function render(){
       <button class="${state.meals_per_day===3?"on":""}" onclick="setMeals(3)">3번</button>
     </div>
     <p>이유식 기본량</p>
-    <div class="childPick">${[100,120,130,150,180].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
+    <div class="childPick">${[100,120,130,140,150,160,180,200].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary();
   const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 )/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
@@ -632,11 +632,11 @@ function render(){
 }
 
 /* ---------- 기록 + 피드백 ---------- */
-async function record(child, type, amount){
+async function record(child, type, amount, quiet){
   /* 분유·이유식 모두 누른 시각 그대로 저장한다 (30분 전 자동 저장은 불편하다고 해 제거, 2026-12-16) */
   const backdate=0;
   const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date(Date.now()-backdate).toISOString()};
-  state.events.unshift(temp); render(); showFeedback(child, type, amount);
+  state.events.unshift(temp); render(); if(quiet){hideFeedback(); toast(CHILDREN[child]+" "+TYPES[type]+" "+amount+(type==="solids"?"g":"ml")+" 기록했어요");} else showFeedback(child, type, amount);
   try {
     const id=await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
     if(backdate&&id) await rpc("app_update_event_time",{p_pin:pin,p_id:id,p_created_at:temp.created_at});
@@ -648,16 +648,16 @@ function showFormula(child){
   let spoons=3,left=0,mode="done";
   const fb=ensureFeedback(); const box=fb.querySelector(".choices");
   const draw=()=>{
-    fb.querySelector(".msg").innerHTML=CHILDREN[child]+" 분유 다 먹었어요<br><span class='leftNum'>"+spoons+"스푼 ("+(spoons*60)+"ml)</span>"+(mode==="left"?"<br>남긴 양 <span class='leftNum'>"+left+"ml</span>":"");
+    fb.querySelector(".msg").innerHTML=CHILDREN[child]+(mode==="left"?" 분유 남겼어요":" 분유 다 먹었어요")+"<br><span class='leftNum'>"+spoons+"스푼 ("+(spoons*60)+"ml)</span>"+(mode==="left"?"<br>남긴 양 <span class='leftNum'>"+left+"ml</span>":"");
     box.innerHTML="";
-    [1,2,3,4].forEach(n=>{const b=document.createElement("button");b.textContent=n+"스푼";if(n===spoons)b.className="sel";b.onclick=()=>{spoons=n;draw()};box.appendChild(b);});
+    [1,2,3,4].forEach(n=>{const b=document.createElement("button");b.textContent=n+"스푼";if(n===spoons)b.className="sel";b.onclick=()=>{spoons=n;left=Math.min(left,spoons*60);draw()};box.appendChild(b);});
     const done=document.createElement("button");done.textContent="다 먹었어요";if(mode==="done")done.className="sel";done.onclick=()=>{mode="done";left=0;draw()};box.appendChild(done);
     const lb=document.createElement("button");lb.textContent="남겼어요";if(mode==="left")lb.className="sel";lb.onclick=()=>{mode="left";if(!left)left=10;draw()};box.appendChild(lb);
     if(mode==="left"){
       const minus=document.createElement("button");minus.textContent="−10ml";minus.onclick=()=>{left=Math.max(10,left-10);draw()};box.appendChild(minus);
       const plus=document.createElement("button");plus.textContent="+10ml";plus.onclick=()=>{left=Math.min(spoons*60,left+10);draw()};box.appendChild(plus);
     }
-    const save=document.createElement("button");save.textContent="저장";save.onclick=()=>{hideFeedback();record(child,"formula",spoons*60-left);};box.appendChild(save);
+    const save=document.createElement("button");save.textContent=(spoons*60-left)+"ml 저장";save.onclick=()=>{record(child,"formula",spoons*60-left,true);};box.appendChild(save);
     const close=document.createElement("button");close.textContent="✕ 닫기";close.className="gray";close.onclick=hideFeedback;box.appendChild(close);
   }; draw(); fb.classList.remove("hidden");
 }
@@ -806,7 +806,7 @@ document.getElementById("undoBtn").onclick = async ()=>{
 let armedEvent=null;
 function editAmount(id){
   const e=state.events.find(x=>x.id===id); if(!e)return;
-  window._amt=e.amount||(e.type==="solids"?state.solids_amount:0); window._left=0;
+  window._base=e.type==="solids"?state.solids_amount:(e.amount||0); window._amt=e.amount||window._base; window._left=Math.max(0,window._base-window._amt);
   window._time=new Date(e.created_at);
   const unit=e.type==="solids"?"g":"ml";
   const draw=()=>{
@@ -816,11 +816,12 @@ function editAmount(id){
     <div class="choices"><button onclick="window._time=new Date(window._time.getTime()-10*60000);window._drawEdit()">−10분</button>
     <button onclick="window._time=new Date(window._time.getTime()+10*60000);window._drawEdit()">+10분</button></div>
     ${e.type==="formula"||e.type==="solids"?`<div class="msg" style="font-size:24px;margin-top:12px">먹은 양 <span class="leftNum">${window._amt}${unit}</span></div>
-    <div class="choices"><button onclick="window._amt=Math.max(0,window._amt-10);window._drawEdit()">−10</button>
-    <button onclick="window._amt+=10;window._drawEdit()">+10</button></div>
-    <div class="choices"><button onclick="window._amt=${e.type==="solids"?"state.solids_amount":"window._amt"};window._left=0;window._drawEdit()">다 먹었어요</button>
-    <button onclick="window._left=Math.min(window._amt,(window._left||0)+10);window._amt=Math.max(0,${e.type==="solids"?"state.solids_amount":"window._amt+window._left"}-window._left);window._drawEdit()">남긴 양 +10</button></div>
-    ${window._left?`<div class="msg">남긴 양 <span class="leftNum">${window._left}${unit}</span></div>`:""}`:""}
+    <div class="choices"><button onclick="window._amt=Math.max(0,window._amt-10);window._left=Math.max(0,window._base-window._amt);window._drawEdit()">먹은 양 −10</button>
+    <button onclick="window._amt+=10;window._left=Math.max(0,window._base-window._amt);window._drawEdit()">먹은 양 +10</button></div>
+    <div class="msg" style="font-size:24px;margin-top:12px">남긴 양 <span class="leftNum">${window._left}${unit}</span></div>
+    <div class="choices"><button onclick="window._left=Math.max(0,window._left-10);window._amt=Math.max(0,window._base-window._left);window._drawEdit()">남긴 양 −10</button>
+    <button onclick="window._left=Math.min(window._base,window._left+10);window._amt=Math.max(0,window._base-window._left);window._drawEdit()">남긴 양 +10</button></div>
+    <div class="choices" style="margin-top:12px"><button onclick="window._amt=window._base;window._left=0;saveAmount('${id}')">다 먹었어요 · 바로 저장</button></div>`:""}
     <div class="choices" style="margin-top:12px"><button onclick="saveAmount('${id}')">저장</button>
     <button class="gray" onclick="hideFeedback()">닫기</button></div>`;
     box.classList.remove("hidden");
