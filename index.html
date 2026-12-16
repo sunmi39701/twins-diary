@@ -18,7 +18,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
-         background:#fff8f0; color:#222; font-size:20px; }
+         background:#fff8f0; color:#111; font-size:20px; }
   button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
   .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{background:#ff9800!important;color:#fff!important}
 
@@ -64,7 +64,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
   .now { font-size:27px; font-weight:900; background:#fff3e0; border-radius:14px;
          padding:14px; margin-bottom:12px; line-height:1.35; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .big { font-size:26px; font-weight:900; padding:20px 4px; color:#fff; }
+  .big { font-size:26px; font-weight:900; padding:20px 4px; color:#1a1a1a; border:2px solid rgba(0,0,0,.25); }
   .big:active { filter:brightness(.85); }
   .c-formula{ background:#1e88e5; } .c-solids{ background:#43a047; }
   .c-sleep{ background:#8e24aa; } .c-fuss{ background:#fb8c00; }
@@ -691,8 +691,8 @@ function showFeedback(child, type, amount){
       choices=[close];
     }
   } else if (type==="solids" && !amount){
-    msg=name+" 이유식 시작했어요. 다 먹으면 오늘 기록에서 먹은 양을 입력하세요";
-    choices=[close];
+    msg=name+" 이유식 시작했어요. 다 먹으면 아래에서 바로 골라주세요";
+    choices=[{label:state.solids_amount+"g 다 먹었어요",fn:()=>adjustAmount(child,"solids",state.solids_amount)},{label:"남겼어요",fn:()=>showLeftover(child,"solids",state.solids_amount)},close];
   } else if (type==="solids"){
     msg=name+" 이유식 "+amount+"g 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. 분유는 2~3시간 뒤예요";
     choices=[{label:"남겼어요",fn:()=>showLeftover(child,type,amount)},{label:"다 먹었어요",gray:true,fn:hideFeedback}];
@@ -800,7 +800,10 @@ function showMeasure(child,label,start,unit){
 }
 function hideFeedback(){ document.getElementById("feedback").classList.add("hidden"); }
 
+let undoArmed=false;
 document.getElementById("undoBtn").onclick = async ()=>{
+  if(!undoArmed){undoArmed=true;toast("한 번 더 누르면 취소돼요");setTimeout(()=>undoArmed=false,3000);return;}
+  undoArmed=false;
   try { const e=await rpc("app_undo_last",{p_pin:pin});
     toast(e ? "지웠어요" : "지울 기록이 없어요"); await refresh(); }
   catch(err){ toast(err.message); }
@@ -983,7 +986,7 @@ function renderDiary(){
   box.innerHTML =
     `<h2>날짜 골라보기</h2>
      <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px">
-       <div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div>
+       <button onclick="moveDiary(-1)">◀ 어제</button><div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div><button onclick="moveDiary(1)">내일 ▶</button>
      </div>
      <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
     section(sel+" 일기",selDay,selNext,selPrev,selDay)+
@@ -992,7 +995,7 @@ function renderDiary(){
     section("이번 달 통계 (하루 평균)",monthStart,tomorrow,null,null,Math.round((tomorrow-monthStart)/86400000))+trendHtml()+
     `<h2>체온·체중 기록</h2><div class="tl-cols">`+
     ["sijun","siho"].map(c=>`<div class="tl-col ${c}"><h3>${CHILDREN[c]}</h3>
-      <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button></div>`).join("")+"</div>"+
+      <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button><button class="big c-wake" onclick="showMeasure('${c}','체중',8.0,'kg')">⚖️ 체중</button></div>`).join("")+"</div>"+
     growthHtml()+
     `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
 }
