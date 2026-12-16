@@ -13,6 +13,8 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
  sessionStorage.setItem("fresh","1");
  location.replace(location.pathname+"?v="+Date.now());
 }
+function setFontScale(v){document.documentElement.style.fontSize=(16*v)+"px";localStorage.setItem("fontScale",v)}
+setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
@@ -87,9 +89,9 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
   #feedback { position:fixed; left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:60; background:#fff;
               border:5px solid #ff9800; border-radius:20px; padding:18px 14px 20px;
               box-shadow:0 4px 24px rgba(0,0,0,.3); }
-  #feedback .msg { font-size:34px; font-weight:900; text-align:center; margin-bottom:14px; line-height:1.4; }
+  #feedback .msg { font-size:24px; font-weight:900; text-align:center; margin-bottom:14px; line-height:1.4; }
   #feedback .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:700px; margin:0 auto; }
-  #feedback .choices button { font-size:28px; font-weight:900; padding:20px 6px; color:#fff; background:#43a047; }
+  #feedback .choices button { font-size:21px; font-weight:900; padding:12px 4px; color:#fff; background:#43a047; }
   #feedback .choices button.gray { background:#757575; }
 
   /* 물건 찾기 */
@@ -207,19 +209,19 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
     <section id="tab-home">
       <div class="kids" id="kids"></div>
 
-      <details><summary>오늘 큰 틀</summary>
+      <details open><summary>오늘 기록</summary><div id="timeline"></div></details>
+            <details><summary>오늘 큰 틀</summary>
         <p>첫수 → 이유식 → 2~3시간 뒤 분유 → 이유식 → 분유 → 목욕 → <b>막수 밤 8:30 분유 240ml</b></p>
         <p id="frameMeals"></p>
         <p>자는 아기는 깨우지 않아요. 일어나면 그때 다음 순서에 합쳐요.</p>
       </details>
-      <details><summary>오늘 기록</summary><div id="timeline"></div></details>
       <details><summary>근거</summary>
         <p>이유식 <span id="solidsAmt">130</span>g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
         <p>분유 하루 총량은 600~700ml를 목표로 하고, 이유식은 130g씩 유지해 분유가 줄지 않게 해요, 배고픔 신호가 시간표보다 우선이에요.</p>
         <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
       </details>
       <details><summary>설정</summary>
-        <div id="settingsBox"></div>
+        <div id="settingsBox"></div><p>글씨 크기</p><div class="childPick"><button onclick="setFontScale(0.9)">작게</button><button onclick="setFontScale(1)">보통</button><button onclick="setFontScale(1.15)">크게</button></div>
         <button class="big c-fuss" style="width:100%;margin-top:12px" onclick="logout()">비밀번호 다시 입력</button>
       </details>
     </section>
