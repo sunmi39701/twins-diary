@@ -213,7 +213,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
       <details><summary>오늘 기록</summary><div id="timeline"></div></details>
       <details><summary>근거</summary>
         <p>이유식 130g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
-        <p>분유 하루 총량은 대략 500~700ml, 배고픔 신호가 시간표보다 우선이에요.</p>
+        <p>분유 하루 총량은 600~700ml를 목표로 하고, 이유식은 130g씩 유지해 분유가 줄지 않게 해요, 배고픔 신호가 시간표보다 우선이에요.</p>
         <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
       </details>
       <details><summary>설정</summary>
@@ -414,8 +414,8 @@ function nowText(child){
     const m=minsAgo(last);
     if(hour>=19.5 && bedtimeDone) return "밤잠 자는 중이에요. 깨우지 마세요";
     if(hour>=19.5) return "자고 있어요. 깨우지 말고, 깨면 막수 분유 4스푼(240ml)을 주세요";
-    const next=(lastSolids&&(!lastMilk||lastMilk.created_at<lastSolids.created_at))?"분유 2스푼(120ml)":
-      (solids<state.meals_per_day?"이유식 130g":"분유 2스푼(120ml)");
+    const next=(lastSolids&&(!lastMilk||lastMilk.created_at<lastSolids.created_at))?"분유 3스푼(180ml)":
+      (solids<state.meals_per_day?"이유식 130g":"분유 3스푼(180ml)");
     return "낮잠 중이에요. "+fmtTime(last.created_at)+"부터 "+m+"분째예요. 그대로 재우고, 깨면 "+next+" 주세요";
   }
 
@@ -470,19 +470,19 @@ function nowText(child){
     if(m<30) return "이유식 직후예요. 트림시키고 20~30분 세워 안아주세요";
     if(m<120) return "이유식 소화 중이에요. 분유는 "+at(lastSolids,120)+"~"+at(lastSolids,180)+"쯤 주세요";
     if(hour>=19) return "막수 밤 8:30까지 기다려요. 많이 보채면 분유 1스푼(60ml)만 주세요";
-    return "이유식 뒤 2시간 지났어요. 분유 2스푼(120ml)을 주세요";
+    return "이유식 뒤 2시간 지났어요. 분유 3스푼(180ml)을 주세요";
   }
 
   /* 다음 이유식·분유 */
   if(solids<state.meals_per_day && lastMilk && minsAgo(lastMilk)>=120 && hour<18.5)
     return "이유식 130g 먹을 시간이에요";
   if(lastMilk && minsAgo(lastMilk)>=180 && hour<19)
-    return "마지막 수유 뒤 3시간 지났어요. 분유 2스푼(120ml)을 주세요";
+    return "마지막 수유 뒤 3시간 지났어요. 분유 3스푼(180ml)을 주세요";
   if(lastMilk && minsAgo(lastMilk)<20) return "수유 직후예요. 트림시키고 세워 안아주세요";
   if(lastMilk && minsAgo(lastMilk)<120){
     const next=solids<state.meals_per_day && hour<18.5
       ? at(lastMilk,120)+"쯤 이유식 130g"
-      : (hour<19 ? at(lastMilk,150)+"쯤 분유 2스푼(120ml)" : "밤 8:30 막수");
+      : (hour<19 ? at(lastMilk,150)+"쯤 분유 3스푼(180ml)" : "밤 8:30 막수");
     return (last&&last.type==="bath"?"목욕했어요. 보습해 주세요. ":"")+"수유한 지 "+minsAgo(lastMilk)+"분 됐어요. 다음은 "+next+"이에요";
   }
 
@@ -578,8 +578,8 @@ function showFeedback(child, type, amount){
       msg=name+" 분유 60ml 줘보세요";
       choices=[{label:"분유 60ml 줬어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"formula",60);}},close];
     } else if (minsAgo(lastMilk)>=150){
-      msg=name+" 배고플 수 있어요. 분유 120ml 줘보세요";
-      choices=[{label:"분유 120ml 줬어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"formula",120);}},close];
+      msg=name+" 배고플 수 있어요. 분유 3스푼(180ml) 줘보세요";
+      choices=[{label:"분유 180ml 줬어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"formula",180);}},close];
     } else if (lastSleep && lastSleep.type==="wake" && minsAgo(lastSleep)>=120){
       msg=name+" 졸릴 수 있어요. 재워보세요";
       choices=[{label:"재웠어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"sleep");}},close];
