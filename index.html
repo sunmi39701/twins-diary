@@ -196,7 +196,8 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
     <div class="tabs">
       <button data-tab="home" class="on">일과</button>
       <button data-tab="items">물건 찾기</button>
-      <button data-tab="diary">일기</button>
+      <button data-tab="diary">통계</button>
+      <button data-tab="journal" id="journalTab" class="hidden">육아일기</button>
       <button data-tab="emergency">응급</button>
       <button data-tab="notes">남길말 <span id="noteBadge" class="badge hidden"></span></button>
     </div>
@@ -232,6 +233,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
     </section>
 
     <section id="tab-diary" class="hidden"><div id="diaryBox"></div></section>
+    <section id="tab-journal" class="hidden"><div id="journalBox"></div></section>
     <section id="tab-emergency" class="hidden">
       <a href="tel:119" style="display:block;text-align:center;background:#e85d4d;color:#fff;font-size:34px;padding:28px;border-radius:18px;text-decoration:none;margin:12px 0">119 전화하기</a>
       <a href="https://map.naver.com/p/search/응급실" target="_blank" style="display:block;text-align:center;background:#bcd9f2;color:#333;font-size:28px;padding:24px;border-radius:18px;text-decoration:none;margin:12px 0">근처 응급실 찾기</a>
@@ -625,8 +627,8 @@ function render(){
     </div>
     <p>이유식 기본량</p>
     <div class="childPick">${[100,120,130,140,150,160,180,200].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
-  renderItems(); renderNotes(); renderDiary();
-  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 )/.test(n.text)).length;
+  renderItems(); renderNotes(); renderDiary(); renderJournal();
+  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |\[육아일기\])/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
   badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
 }
@@ -851,6 +853,14 @@ async function setMeals(n){
 }
 
 
+
+function renderJournal(){
+  const tab=document.getElementById("journalTab"); if(tab)tab.classList.toggle("hidden",role!=="admin");
+  const box=document.getElementById("journalBox"); if(!box||role!=="admin")return;
+  const seed=[{date:"2026-12-16",text:"다연이 독감접종을 다녀왔다. 쌍둥이 일과 앱을 만든다고 밤을 새워 수면이 부족했고, 다연이와 단둘이 상호작용하는 밤잠 시간에 빨리 자라고 다그친 게 후회된다. 내일은 그 시간을 더 천천히 보내고 싶다."}];
+  const saved=state.notes.filter(n=>n.text.startsWith("[육아일기]")).map(n=>({date:n.created_at.slice(0,10),text:n.text.replace("[육아일기] ","")}));
+  box.innerHTML=[...saved,...seed].map(e=>`<div style="background:#fff;border-radius:16px;padding:18px;margin:12px 0"><b>${e.date}</b><p style="font-size:22px;line-height:1.6">${e.text}</p></div>`).join("");
+}
 /* ---------- 일기 통계 ---------- */
 function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function statsFor(child, from, to){
@@ -1122,7 +1132,7 @@ document.getElementById("noteSave").onclick = async ()=>{
   document.getElementById("noteInput").value="";
 };
 function renderNotes(){
-  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 )/.test(n.text)).map(n=>`
+  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |\[육아일기\])/.test(n.text)).map(n=>`
     <div class="note-row ${n.confirmed_at?"done":""}">
       <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
       ${esc(n.text)}
