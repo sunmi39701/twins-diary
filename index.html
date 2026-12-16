@@ -79,9 +79,9 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
             padding:14px 16px; margin-top:14px; }
   summary { font-size:26px; font-weight:900; cursor:pointer; padding:6px 0; }
   details p, details li { font-size:21px; line-height:1.55; }
-  .tl-row { display:flex; justify-content:space-between; align-items:center; gap:8px;
+  .tl-row { display:block;
             font-size:22px; padding:10px 0; border-bottom:1px solid #f0e2d0; }
-  .del { background:#e53935; color:#fff; font-size:19px; font-weight:800; padding:10px 14px; }
+  .del { background:#e53935; color:#fff; font-size:17px; font-weight:800; padding:7px 12px; margin:6px 6px 0 0; } .tl-row span{display:block;word-break:keep-all}
 
   /* 피드백 */
   #feedback { position:fixed; left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:60; background:#fff;
