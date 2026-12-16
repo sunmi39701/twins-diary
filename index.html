@@ -414,7 +414,7 @@ function nowText(child){
     const m=minsAgo(last);
     if(hour>=19.5 && bedtimeDone) return "밤잠 자는 중이에요. 깨우지 마세요";
     if(hour>=19.5) return "자고 있어요. 깨우지 말고, 깨면 막수 분유 4스푼(240ml)을 주세요";
-    const next=(lastSolids&&(!lastMilk||lastMilk.created_at<lastSolids.created_at))?"분유 3스푼(180ml)":
+    const next=(lastSolids&&(!lastMilk||lastMilk.created_at<lastSolids.created_at))?"분유 2스푼 먼저 주고 잘 먹으면 1스푼 추가":
       (solids<state.meals_per_day?"이유식 130g":"분유 3스푼(180ml)");
     return "낮잠 중이에요. "+fmtTime(last.created_at)+"부터 "+m+"분째예요. 그대로 재우고, 깨면 "+next+" 주세요";
   }
@@ -468,7 +468,7 @@ function nowText(child){
   if(lastSolids && (!lastMilk || lastMilk.created_at<lastSolids.created_at)){
     const m=minsAgo(lastSolids);
     if(m<30) return "이유식 직후예요. 트림시키고 20~30분 세워 안아주세요";
-    if(m<120) return "이유식 소화 중이에요. 분유는 "+at(lastSolids,120)+"~"+at(lastSolids,180)+"쯤 주세요";
+    if(m<120) return "이유식 먹은 지 "+m+"분 됐어요. 깨서 배고파하면 분유 2스푼을 먼저 주고, 잘 먹으면 1스푼 추가하세요";
     if(hour>=19) return "막수 밤 8:30까지 기다려요. 많이 보채면 분유 1스푼(60ml)만 주세요";
     return "이유식 뒤 2시간 지났어요. 분유 3스푼(180ml)을 주세요";
   }
