@@ -368,6 +368,14 @@ async function refresh(force){
   catch(e){ /* 일시 오류는 다음 폴링에서 회복 */ }
 }
 setInterval(()=>{ if(role) refresh(); }, 10000);
+/* 기록이 안 바뀌어도 시간 기준 안내(낮잠 몇 분째, 수유직후 20분 등)는 스스로 바뀌게 한다.
+   전체 render는 입력 중인 칸을 지울 수 있어 안내 줄만 갱신한다. */
+setInterval(()=>{
+  if(!role) return;
+  document.querySelectorAll("[data-now]").forEach(el=>{
+    el.textContent = "지금: " + nowText(el.dataset.now);
+  });
+}, 30000);
 
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg;
@@ -501,7 +509,7 @@ function render(){
   document.getElementById("kids").innerHTML = ["sijun","siho"].map(child=>`
     <div class="kid ${child}"><img data-asset="${child}" alt="${CHILDREN[child]}" style="width:min(100%,120px);border-radius:16px;display:block;margin:0 auto 10px">
       <h2>${CHILDREN[child]}</h2>
-      <div class="now">지금: ${nowText(child)}</div>
+      <div class="now" data-now="${child}">지금: ${nowText(child)}</div>
       <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번</div>
       <div class="grid">
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
