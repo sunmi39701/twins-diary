@@ -849,7 +849,7 @@ async function saveAmount(id){
 async function deleteEvent(id,btn){
   if(armedEvent!==id){ armedEvent=id; if(btn)btn.textContent="정말 삭제";
     toast("한 번 더 누르면 지워져요"); return; }
-  try { await rpc("app_delete_event",{p_pin:pin,p_id:id}); await refresh(); }
+  try { try{await rpc("app_delete_event",{p_pin:pin,p_id:id});}catch(_){await rpc("app_delete_note",{p_pin:pin,p_id:id});} await refresh(); }
   catch(e){ toast(e.message); }
 }
 async function setMeals(n){
