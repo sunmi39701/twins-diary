@@ -573,8 +573,6 @@ function render(){
         <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
         <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
         <button class="big c-fuss" onclick="record('${child}','fuss')">😢 보채요</button>
-        <button class="big c-sleepy" onclick="record('${child}','sleepy')">🥱 졸려요</button>
-        <button class="big c-play" onclick="record('${child}','play')">🧸 잘 놀아요</button>
         <button class="big c-fuss" onclick="showPoop('${child}')">💩 응가</button>
         <button class="big c-bath" onclick="saveNoteRecord('${child}','약 먹였어요')">💊 약</button>
       </div>
@@ -933,9 +931,7 @@ function renderDiary(){
   box.innerHTML =
     `<h2>날짜 골라보기</h2>
      <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px">
-       <button class="big c-play" onclick="moveDiary(-1)">◀ 전날</button>
        <div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div>
-       <button class="big c-play" onclick="moveDiary(1)">다음날 ▶</button>
      </div>
      <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
     section(sel+" 일기",selDay,selNext,selPrev,selDay)+
@@ -944,8 +940,7 @@ function renderDiary(){
     section("이번 달 통계 (하루 평균)",monthStart,tomorrow,null,null,Math.round((tomorrow-monthStart)/86400000))+trendHtml()+
     `<h2>체온·체중 기록</h2><div class="tl-cols">`+
     ["sijun","siho"].map(c=>`<div class="tl-col ${c}"><h3>${CHILDREN[c]}</h3>
-      <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button>
-      <button class="big c-sleepy" onclick="showMeasure('${c}','체중',8.0,'kg')">⚖️ 체중</button></div>`).join("")+"</div>"+
+      <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button></div>`).join("")+"</div>"+
     growthHtml()+
     `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
 }
