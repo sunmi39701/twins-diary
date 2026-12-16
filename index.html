@@ -513,7 +513,7 @@ function nowText(child){
   if(lastSolids && (!lastMilk || lastMilk.created_at<lastSolids.created_at)){
     const m=minsAgo(lastSolids);
     if(!lastSolids.amount && m<45) return "이유식 먹는 중이거나 직후예요. 다 먹으면 오늘 기록에서 먹은 양을 입력하세요";
-    if(!lastSolids.amount) return "이유식 시작 기록만 있고 양이 없어요. 먹은 양을 입력하면 다음 분유량을 맞춰 안내할게요";
+    if(!lastSolids.amount) return "이유식 양이 아직 없어요. 먹은 양을 입력하면 다음 분유량을 맞춰 안내할게요";
     if(m<30) return "이유식 "+lastSolids.amount+"g 직후예요. 트림시키고 20~30분 세워 안아주세요";
     if(m<120) return "이유식 먹은 지 "+m+"분 됐어요. 배고파하면 "+formulaPlan(child).text;
     if(hour>=19) return "막수 밤 8:30까지 기다려요. 많이 보채면 분유 1스푼(60ml)만 주세요";
@@ -608,7 +608,9 @@ function render(){
 
 /* ---------- 기록 + 피드백 ---------- */
 async function record(child, type, amount){
-  const backdate=(type==="formula"||(type==="solids"&&amount))?30*60000:0;
+  /* 분유는 다 먹이고 기록하므로 누른 시각에서 30분 전을
+     먹기 시작한 시각으로 저장한다. 이유식은 시작할 때 누른다 */
+  const backdate=0;
   const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date(Date.now()-backdate).toISOString()};
   state.events.unshift(temp); render(); showFeedback(child, type, amount);
   try {
