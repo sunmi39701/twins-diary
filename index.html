@@ -608,8 +608,7 @@ function render(){
 
 /* ---------- 기록 + 피드백 ---------- */
 async function record(child, type, amount){
-  /* 분유는 다 먹이고 기록하므로 누른 시각에서 30분 전을
-     먹기 시작한 시각으로 저장한다. 이유식은 시작할 때 누른다 */
+  /* 분유·이유식 모두 누른 시각 그대로 저장한다 (30분 전 자동 저장은 불편하다고 해 제거, 2026-12-16) */
   const backdate=0;
   const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date(Date.now()-backdate).toISOString()};
   state.events.unshift(temp); render(); showFeedback(child, type, amount);
@@ -784,7 +783,7 @@ function editAmount(id){
 async function saveAmount(id){
   const e=state.events.find(x=>x.id===id);
   if(e){ e.amount=window._amt||e.amount; e.created_at=window._time.toISOString(); }
-  hideFeedback(); render();
+  state.events.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)); hideFeedback(); render();
   try{
     if(e&&(e.type==="formula"||e.type==="solids"))
       await rpc("app_update_event_amount",{p_pin:pin,p_id:id,p_amount:window._amt});
