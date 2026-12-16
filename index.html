@@ -406,9 +406,9 @@ function nowText(child){
     const m=minsAgo(last);
     if(hour>=19.5 && bedtimeDone) return "밤잠 자는 중이에요. 깨우지 마세요";
     if(hour>=19.5) return "자고 있어요. 깨우지 말고, 깨면 막수 분유 4스푼(240ml)을 주세요";
-    if(m<30) return "낮잠 든 지 "+m+"분이에요. 깨우지 마세요";
-    if(m<120) return "낮잠 "+m+"분째예요. 깨면 다음 수유·이유식 순서로 가요";
-    return "낮잠이 2시간을 넘었어요. 깨우지 말고, 깨면 바로 다음 순서로 가요";
+    const next=(lastSolids&&(!lastMilk||lastMilk.created_at<lastSolids.created_at))?"분유 2스푼(120ml)":
+      (solids<state.meals_per_day?"이유식 130g":"분유 2스푼(120ml)");
+    return "낮잠 중이에요. "+fmtTime(last.created_at)+"부터 "+m+"분째예요. 그대로 재우고, 깨면 "+next+" 주세요";
   }
 
   /* 밤·새벽: 시계보다 밤잠이 끝났는지가 기준 */
