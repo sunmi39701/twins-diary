@@ -670,7 +670,7 @@ function showFormula(child){
 async function setSolidsAmount(a){try{await rpc("app_set_solids_amount",{p_pin:pin,p_amount:a});await refresh();toast("바꿨어요");}catch(e){toast(e.message);}}
 function showFeedback(child, type, amount){
   const name=CHILDREN[child]; let msg="", choices=[];
-  const close={label:"알겠어요", gray:true, fn:hideFeedback};
+  const close={label:"확인", gray:true, fn:hideFeedback}; const cancel={label:"취소", gray:true, fn:()=>{hideFeedback(); undoLast(true);}};
   if (type==="fuss"){
     const lastSolids=lastOf(child,["solids"]), lastMilk=lastOf(child,["formula","breast"]);
     const lastSleep=lastOf(child,["sleep","wake"]);
@@ -692,7 +692,7 @@ function showFeedback(child, type, amount){
       choices=[{label:"재웠어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"sleep");}},close];
     } else {
       msg="기저귀 → 트림 → 안아주기 순서로 봐주세요";
-      choices=[close];
+      choices=[close,cancel];
     }
   } else if (type==="solids" && !amount){
     msg=name+" 이유식 시작했어요. 다 먹으면 아래에서 바로 골라주세요";
@@ -711,16 +711,16 @@ function showFeedback(child, type, amount){
       (lastIntake&&minsAgo(lastIntake)<30 ? "먹은 지 얼마 안 돼서 트림이 안 나왔으면 깨서 보챌 수 있어요. " :
        lastWake&&minsAgo(lastWake)>=150 ? "오래 깨어 있었으니 깊이 잘 수 있어요. " : "")+
       "깨면 기상 버튼을 눌러주세요";
-    choices=[{label:"확인",gray:true,fn:hideFeedback}];
+    choices=[close,cancel];
   } else if (type==="wake"){
     msg=name+" 일어났어요. "+nowText(child);
-    choices=[close];
+    choices=[close,cancel];
   } else if (type==="breast"){
     const ev=todayEvents(child);
     const nightFeed=new Date().getHours()<8 && !ev.some(e=>e.type==="solids"||e.type==="play");
     if (nightFeed){
       msg=name+" 새벽수유로 기록했어요. 다시 재워주세요. 깨면 첫수를 주세요";
-      choices=[close];
+      choices=[close,cancel];
     } else {
       msg=name+" 모유 기록했어요. 바로 엎드리면 게울 수 있어요. 트림시키고 20~30분 세워 안아주세요. "+nowText(child);
       choices=[{label:"분유 60ml도 줬어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"formula",60);}},close];
@@ -730,7 +730,7 @@ function showFeedback(child, type, amount){
     choices=[{label:"재웠어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"sleep");}},close];
   } else {
     msg=name+" "+TYPES[type]+" 기록했어요. "+nowText(child);
-    choices=[close];
+    choices=[close,cancel];
   }
   const fb=ensureFeedback();
   fb.querySelector(".msg").textContent=msg;
@@ -804,6 +804,7 @@ function showMeasure(child,label,start,unit){
 }
 function hideFeedback(){ document.getElementById("feedback").classList.add("hidden"); }
 
+async function undoLast(){try{await rpc("app_undo_last",{p_pin:pin});toast("지웠어요");await refresh();}catch(e){toast(e.message);}}
 let undoArmed=false;
 document.getElementById("undoBtn").onclick = async ()=>{
   if(!undoArmed){undoArmed=true;toast("한 번 더 누르면 취소돼요");setTimeout(()=>undoArmed=false,3000);return;}
