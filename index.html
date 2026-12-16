@@ -14,10 +14,10 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
  location.replace(location.pathname+"?v="+Date.now());
 }
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&family=IBM+Plex+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@700&family=Hi+Melody&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; font-family:"Poor Story",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
+  body { margin:0; font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
          background:#fff8f0; color:#222; font-size:20px; }
   button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
   .hidden { display:none !important; }
@@ -594,14 +594,7 @@ function render(){
         <button class="del" onclick="editAmount('${e.id}')">수정</button><button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
         || "<p>아직 기록이 없어요</p>")+"</div>").join("")+"</div>";
   /* 설정 */
-  document.getElementById("settingsBox").innerHTML = `
-    <p>글씨체</p>
-    <div class="childPick" style="grid-template-columns:1fr 1fr 1fr">
-      <button onclick="setFont('poor')">동글동글</button>
-      <button onclick="setFont('plex')">단정한 글씨</button>
-      <button onclick="setFont('serif')">책 느낌</button>
-      <button onclick="setFont('melody')">아기자기</button>
-    </div>` + (role==="admin" ? `
+  document.getElementById("settingsBox").innerHTML = `` + (role==="admin" ? `
     <p>이유식 하루 횟수</p>
     <div class="childPick">
       <button class="${state.meals_per_day===2?"on":""}" onclick="setMeals(2)">2번</button>
@@ -945,12 +938,6 @@ function renderDiary(){
     `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
 }
 
-function setFont(name,quiet){
-  const fonts={poor:'"Poor Story"',plex:'"IBM Plex Sans KR"',serif:'"Noto Serif KR"',melody:'"Hi Melody"'};
-  document.body.style.fontFamily=(fonts[name]||fonts.poor)+',-apple-system,"Apple SD Gothic Neo",sans-serif';
-  localStorage.setItem("twins_font",name); if(!quiet)toast("글씨체를 바꿨어요");
-}
-setFont(localStorage.getItem("twins_font")||"poor",true);
 
 const heimlichSteps=[
  "턱과 뒤통수를 받치고 머리가 아래로 가게 엎드려 안으세요.",
