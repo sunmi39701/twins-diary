@@ -20,7 +20,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
   body { margin:0; font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
          background:#fff8f0; color:#222; font-size:20px; }
   button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
-  .hidden { display:none !important; }
+  .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{background:#ff9800!important;color:#fff!important}
 
   /* PIN 화면 */
   #pinScreen { max-width:420px; margin:0 auto; padding:32px 20px; text-align:center; }
@@ -87,9 +87,9 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
   #feedback { position:fixed; left:10px; right:10px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:60; background:#fff;
               border:5px solid #ff9800; border-radius:20px; padding:18px 14px 20px;
               box-shadow:0 4px 24px rgba(0,0,0,.3); }
-  #feedback .msg { font-size:30px; font-weight:900; text-align:center; margin-bottom:14px; line-height:1.4; }
+  #feedback .msg { font-size:34px; font-weight:900; text-align:center; margin-bottom:14px; line-height:1.4; }
   #feedback .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:700px; margin:0 auto; }
-  #feedback .choices button { font-size:26px; font-weight:900; padding:20px 6px; color:#fff; background:#43a047; }
+  #feedback .choices button { font-size:28px; font-weight:900; padding:20px 6px; color:#fff; background:#43a047; }
   #feedback .choices button.gray { background:#757575; }
 
   /* 물건 찾기 */
@@ -212,7 +212,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
       </details>
       <details><summary>오늘 기록</summary><div id="timeline"></div></details>
       <details><summary>근거</summary>
-        <p>이유식 130g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
+        <p>이유식 "+state.solids_amount+"g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
         <p>분유 하루 총량은 600~700ml를 목표로 하고, 이유식은 130g씩 유지해 분유가 줄지 않게 해요, 배고픔 신호가 시간표보다 우선이에요.</p>
         <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
       </details>
@@ -269,7 +269,7 @@ const TYPES = { wake:"기상", sleep:"낮잠", breast:"모유", formula:"분유"
 const ROOMS = ["안방","드레스룸","발코니","안방 화장실","주방","거실","펜트리","현관","공용 화장실","작은방","다연이방","세탁실"];
 
 let pin = localStorage.getItem("twins_pin") || "";
-let role = null, state = { meals_per_day:2, events:[], items:[], notes:[] };
+let role = null, state = { meals_per_day:2, solids_amount:130, events:[], items:[], notes:[] };
 let noteChild = null, selectedItem = "none", editPinPos = null;
 
 /* ---------- 서버 호출 (fetch로 RPC 직접 호출) ---------- */
@@ -289,7 +289,7 @@ async function rpc(name, args) {
 
 /* ---------- mock 모드 (key 없을 때 화면 확인용, 이 기기에만 저장) ---------- */
 function mockDb(){ return JSON.parse(localStorage.getItem("twins_mock") || "null") || {
-  meals_per_day:2, events:[], notes:[],
+  meals_per_day:2, solids_amount:130, events:[], notes:[],
   items:["발진연고","기저귀","손수건","쪽쪽이","돌돌이","내복","턱받이","보습크림","로션","목욕수건","체온계","복용중인 약"]
     .map((name,i)=>({id:"m"+i,name,room:null,detail:null,pin_x:null,pin_y:null})) }; }
 function mockSave(db){ localStorage.setItem("twins_mock", JSON.stringify(db)); }
@@ -301,7 +301,7 @@ async function mockRpc(name, a){
   const id = () => "m" + Date.now() + Math.random().toString(36).slice(2,7);
   switch(name){
     case "app_login": return r;
-    case "app_get_state": return { role:r, meals_per_day:db.meals_per_day,
+    case "app_get_state": return { role:r, meals_per_day:db.meals_per_day, solids_amount:db.solids_amount||130,
       events:db.events.filter(e=>!e.deleted_at).slice().reverse(),
       items:db.items, notes:db.notes.slice().reverse() };
     case "app_add_event": db.events.push({id:id(),child:a.p_child,type:a.p_type,amount:a.p_amount,created_at:new Date().toISOString()}); break;
@@ -317,6 +317,7 @@ async function mockRpc(name, a){
       break;
     case "app_delete_item": admin(); db.items=db.items.filter(i=>i.id!==a.p_id); break;
     case "app_set_meals": admin(); db.meals_per_day=a.p_meals; break;
+    case "app_set_solids_amount": admin(); db.solids_amount=a.p_amount; break;
   }
   mockSave(db); return null;
 }
@@ -427,19 +428,28 @@ function nowText(child){
   const lastWake=lastOf(child,["wake"]), lastSleep=lastOf(child,["sleep"]);
   const now=new Date(), hour=now.getHours()+now.getMinutes()/60;
   const at=(e,min)=>fmtTime(new Date(new Date(e.created_at).getTime()+min*60000));
-  const awakeMin=lastWake&&(!lastSleep||lastWake.created_at>lastSleep.created_at)?minsAgo(lastWake):null;
+  /* 기상 버튼을 안 눌렀으면 낮잠 뒤 첫 수유·이유식·보챔 기록부터 깨어 있던 것으로 본다(최소값) */
+  const awakeStart=lastSleep
+    ? ev.find(e=>e.created_at>lastSleep.created_at && ["wake","play","fuss","sleepy","bath","formula","solids"].includes(e.type))
+    : lastWake;
+  const awakeMin=awakeStart&&(!lastSleep||awakeStart.created_at>lastSleep.created_at)?minsAgo(awakeStart):null;
   const lastIntake=[lastSolids,lastMilk].filter(Boolean).sort((a,b)=>a.created_at<b.created_at?-1:1).pop()||null;
   /* 기상 버튼을 안 눌렀어도 수유·놀이·보챔 기록이 있으면 깬 것으로 본다 */
   const awakeEvidence=ev.some(e=>["wake","play","fuss","sleepy","bath","formula","solids"].includes(e.type)
     && (!lastSleep || e.created_at>lastSleep.created_at));
   const hadBath=ev.some(e=>e.type==="bath");
   const lastMilkHour=lastMilk?new Date(lastMilk.created_at).getHours()+new Date(lastMilk.created_at).getMinutes()/60:0;
-  const bedtimeDone=lastMilk&&lastMilk.type==="formula"&&lastMilkHour>=19.5&&(lastMilk.amount||0)>=180;
+  /* 저녁 이유식을 마친 뒤 18:30 이후 3스푼 이상이면 일찍 당긴 막수로 본다.
+     낮 분유 3스푼과 헷갈리지 않게 저녁 이유식 완료를 함께 요구한다. */
+  const bedtimeDone=lastMilk&&lastMilk.type==="formula"&&(lastMilk.amount||0)>=180
+    && (lastMilkHour>=19.5 || (lastMilkHour>=18.5 && solids>=state.meals_per_day
+        && lastSolids && lastSolids.created_at<lastMilk.created_at));
+  const bedtimeSpoons=formulaToday(child)<=420?4:3;
 
   /* 자는 중 */
   if(last && last.type==="sleep"){
     const m=minsAgo(last);
-    if(hour>=19.5 && bedtimeDone) return "밤잠 자는 중이에요. 깨우지 마세요";
+    if(bedtimeDone) return "밤잠 자는 중이에요. 깨우지 마세요. 40분쯤 깨도 불 켜지 말고 어둡게 다시 재워보세요";
     if(hour>=19.5) return "자고 있어요. 깨우지 말고, 깨면 막수 분유 4스푼(240ml)을 주세요";
     let next;
     if(!lastIntake && hour>=10)
@@ -447,12 +457,14 @@ function nowText(child){
     else if(lastSolids && (!lastMilk||lastMilk.created_at<lastSolids.created_at))
       /* 자는 동안 이유식 뒤 시간이 지나면 2스푼+1스푼에서 3스푼으로 스스로 바뀐다 */
       next="이유식 먹은 지 "+minsAgo(lastSolids)+"분이라 "+formulaPlan(child).text;
+    else if(hour>=18.5)
+      next="막수 분유 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml)을 주세요";
     else if(solids===0 && !lastMilk)
       next="첫수(모유, 부족하면 분유 1스푼)를 주세요";
     else if(solids<state.meals_per_day && lastMilk && minsAgo(lastMilk)<120)
-      next="마지막 수유 뒤 2시간쯤인 "+at(lastMilk,120)+"에 이유식 130g을 주세요. 그 전에 배고파하면 "+formulaPlan(child).text;
+      next="마지막 수유 뒤 2시간쯤인 "+at(lastMilk,120)+"에 이유식 "+state.solids_amount+"g을 주세요. 그 전에 배고파하면 "+formulaPlan(child).text;
     else if(solids<state.meals_per_day)
-      next="이유식 130g을 주세요";
+      next="이유식 "+state.solids_amount+"g을 주세요";
     else
       next=formulaPlan(child).text;
     return "낮잠 중이에요. "+fmtTime(last.created_at)+"부터 "+m+"분째예요. 그대로 재우고, 깨면 "+next;
@@ -472,12 +484,25 @@ function nowText(child){
 
   /* 막수: 먹은 뒤 안내가 준비 안내에 가려지지 않게 먼저 본다 */
   if(bedtimeDone && minsAgo(lastMilk)<180)
-    return "막수 먹었어요. 트림시키고 밤잠 재우세요";
+    return "막수 먹었어요. 트림시키고 밤잠 재우세요. 40분쯤 깨도 불 켜지 말고 어둡게 다시 재워보세요";
+  /* 저녁 이유식 뒤 배고픔·졸림: 19시 분유와 20:30 막수를 1시간 반 간격으로 나누지 않는다.
+     마지막 낮잠 뒤 깨어 있던 시간이 2시간 반쯤 됐으면 막수를 당겨 합치는 쪽이
+     짧은 낮잠으로 끊길 가능성이 낮고, 2시간이 안 됐으면 이른 취침이 낮잠처럼 끊길 수 있다. */
+  if(hour>=18.5 && solids>=state.meals_per_day && lastSolids
+     && (!lastMilk||lastMilk.created_at<lastSolids.created_at)
+     && ((last&&(last.type==="sleepy"||last.type==="fuss")) || minsAgo(lastSolids)>=90 || hour>=19.5)){
+    if(minsAgo(lastSolids)<60)
+      return "이유식 소화 중이에요. 막수는 분유 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml)으로 가요";
+    if(awakeMin!==null && awakeMin<120 && hour<19.5)
+      return "마지막 낮잠 깬 지 "+awakeMin+"분이라 지금 재우면 짧은 낮잠처럼 깰 수 있어요. 배고파하면 분유 1~2스푼만 주고 놀리다가 밤 8시쯤 막수 "+bedtimeSpoons+"스푼으로 가세요";
+    if(awakeMin!==null && awakeMin>=150)
+      return "마지막 낮잠 깬 지 "+Math.floor(awakeMin/60)+"시간 "+(awakeMin%60)+"분이라 막수를 당겨도 짧은 낮잠보다 밤잠으로 이어질 가능성이 커요. 저녁 분유와 막수를 나누지 말고 막수 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml) 한 번으로 합쳐 어둡게 재우세요";
+    if(hour>=20.5) return (hadBath?"목욕했어요. ":"")+"지금 막수 분유 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml)을 주세요";
+    return (hadBath?"목욕했어요. ":"")+"막수 준비해요. 배고파하거나 졸려하면 8:30까지 기다리지 말고 막수 "+bedtimeSpoons+"스푼으로 당겨도 돼요";
+  }
   if(hour>=19.5){
-    if(lastSolids && minsAgo(lastSolids)<60 && (!lastMilk||lastMilk.created_at<lastSolids.created_at))
-      return "이유식 소화 중이에요. 막수는 밤 8:30 분유 4스푼(240ml)으로 가요";
-    if(hour>=20.5) return (hadBath?"목욕했어요. ":"")+"지금 막수 분유 4스푼(240ml)을 주세요";
-    return (hadBath?"목욕했어요. ":"")+"막수 준비해요. 밤 8:30 분유 4스푼(240ml)";
+    if(hour>=20.5) return (hadBath?"목욕했어요. ":"")+"지금 막수 분유 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml)을 주세요";
+    return (hadBath?"목욕했어요. ":"")+"막수 준비해요. 밤 8:30 분유 "+bedtimeSpoons+"스푼("+(bedtimeSpoons*60)+"ml)";
   }
 
   /* 기록이 없으면 시간을 지어내지 않는다 */
@@ -496,7 +521,7 @@ function nowText(child){
       return "보채요. 이유식 먹은 지 "+minsAgo(lastSolids)+"분이라 "+formulaPlan(child).text;
     if(lastMilk && minsAgo(lastMilk)>=150 && (!lastSolids||lastSolids.created_at<lastMilk.created_at))
       return solids<state.meals_per_day && hour<18.5
-        ? "보채요. 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 이유식 130g을 줘보세요"
+        ? "보채요. 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 이유식 "+state.solids_amount+"g을 줘보세요"
         : "보채요. 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 배고플 수 있어요";
     if(awakeMin!==null && awakeMin>=120) return "보채요. 오래 깨어 있어 졸릴 수 있어요. 재워보세요";
     return "보채요. 기저귀 → 트림 → 안아주기 순서로 봐주세요";
@@ -505,7 +530,7 @@ function nowText(child){
   /* 아침 기상 직후 */
   if(solids===0 && hour<10 && last && last.type==="wake"){
     if(lastMilk && minsAgo(lastMilk)<90)
-      return "새벽 모유량이 적었을 수 있어 첫수를 조금 주는 쪽을 추천해요. 안 보채면 "+at(lastMilk,95)+"쯤 이유식 130g을 주세요";
+      return "새벽 모유량이 적었을 수 있어 첫수를 조금 주는 쪽을 추천해요. 안 보채면 "+at(lastMilk,95)+"쯤 이유식 "+state.solids_amount+"g을 주세요";
     return "아침 기상이에요. 첫수(모유, 부족하면 분유 1스푼)를 주세요";
   }
 
@@ -522,14 +547,14 @@ function nowText(child){
 
   /* 다음 이유식·분유 */
   if(solids<state.meals_per_day && lastMilk && minsAgo(lastMilk)>=120 && hour<18.5)
-    return "이유식 130g 먹을 시간이에요";
+    return "이유식 "+state.solids_amount+"g 먹을 시간이에요";
   if(lastMilk && minsAgo(lastMilk)>=180 && hour<19)
     return "마지막 수유 뒤 "+minsAgo(lastMilk)+"분 지났어요. "+formulaPlan(child).text;
   if(lastMilk && minsAgo(lastMilk)<20) return "수유 직후예요. 트림시키고 세워 안아주세요";
   if(lastMilk && minsAgo(lastMilk)<120){
     const head=(last&&last.type==="bath"?"목욕했어요. 보습해 주세요. ":"")+"수유한 지 "+minsAgo(lastMilk)+"분 됐어요. ";
     if(solids<state.meals_per_day && hour<18.5)
-      return head+"다음은 "+at(lastMilk,120)+"쯤 이유식 130g이에요. 그 전에 배고파하면 신호를 먼저 봐주세요";
+      return head+"다음은 "+at(lastMilk,120)+"쯤 이유식 "+state.solids_amount+"g이에요. 그 전에 배고파하면 신호를 먼저 봐주세요";
     if(hour<19)
       return head+"다음은 "+at(lastMilk,150)+"쯤이에요. 그때 "+formulaPlan(child).text;
     return head+"다음은 밤 8:30 막수예요";
@@ -544,7 +569,7 @@ function nowText(child){
     if(minsAgo(lastMilk)>=150 && !(solids<state.meals_per_day && hour<18.5))
       return "잘 놀고 있어요. 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 배고파하면 "+formulaPlan(child).text;
     const when=solids<state.meals_per_day && hour<18.5
-      ? at(lastMilk,120)+"쯤 이유식 130g이에요"
+      ? at(lastMilk,120)+"쯤 이유식 "+state.solids_amount+"g이에요"
       : at(lastMilk,150)+"쯤 분유예요";
     return "잘 놀고 있어요. 다음은 "+when+". 배고픔·졸음 신호가 먼저 오면 그쪽을 먼저 봐주세요";
   }
@@ -576,14 +601,12 @@ function render(){
         <button class="big c-fuss" onclick="showPoop('${child}')">💩 응가</button>
         <button class="big c-bath" onclick="saveNoteRecord('${child}','약 먹였어요')">💊 약</button>
       </div>
-      <div class="label">🍼 분유 (1스푼+물 50ml=60ml)</div>
-      <div class="amounts">${[60,120,180,240].map(a=>
-        `<button class="c-formula" onclick="record('${child}','formula',${a})">${a/60}스푼<br><small>(${a}ml)</small></button>`).join("")}</div>
+      <div class="amounts" style="grid-template-columns:1fr;margin-top:10px"><button class="c-formula" onclick="showFormula('${child}')">🍼 분유</button></div>
       <div class="label">🍚 이유식</div>
       <div class="amounts" style="grid-template-columns:1fr"><button class="c-solids" onclick="record('${child}','solids')">이유식 시작</button></div>
     </div>`).join("");
   document.getElementById("frameMeals").textContent =
-    "이유식은 하루 "+state.meals_per_day+"번, 한 번 130g이에요.";
+    "이유식은 하루 "+state.meals_per_day+"번, 한 번 "+state.solids_amount+"g이에요.";
   /* 타임라인 */
   const today=new Date().toDateString();
   document.getElementById("timeline").innerHTML = `<div class="tl-cols">`+
@@ -599,7 +622,9 @@ function render(){
     <div class="childPick">
       <button class="${state.meals_per_day===2?"on":""}" onclick="setMeals(2)">2번</button>
       <button class="${state.meals_per_day===3?"on":""}" onclick="setMeals(3)">3번</button>
-    </div>` : "<p>이유식 횟수는 관리자만 바꿀 수 있어요</p>");
+    </div>
+    <p>이유식 기본량</p>
+    <div class="childPick">${[100,120,130,150,180].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary();
   const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 )/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
@@ -618,6 +643,25 @@ async function record(child, type, amount){
     refresh();
   } catch(e){ state.events=state.events.filter(x=>x.id!==temp.id); render(); toast(e.message); }
 }
+
+function showFormula(child){
+  let spoons=3,left=0,mode="done";
+  const fb=ensureFeedback(); const box=fb.querySelector(".choices");
+  const draw=()=>{
+    fb.querySelector(".msg").innerHTML=CHILDREN[child]+" 분유 다 먹었어요<br><span class='leftNum'>"+spoons+"스푼 ("+(spoons*60)+"ml)</span>"+(mode==="left"?"<br>남긴 양 <span class='leftNum'>"+left+"ml</span>":"");
+    box.innerHTML="";
+    [1,2,3,4].forEach(n=>{const b=document.createElement("button");b.textContent=n+"스푼";if(n===spoons)b.className="sel";b.onclick=()=>{spoons=n;draw()};box.appendChild(b);});
+    const done=document.createElement("button");done.textContent="다 먹었어요";if(mode==="done")done.className="sel";done.onclick=()=>{mode="done";left=0;draw()};box.appendChild(done);
+    const lb=document.createElement("button");lb.textContent="남겼어요";if(mode==="left")lb.className="sel";lb.onclick=()=>{mode="left";if(!left)left=10;draw()};box.appendChild(lb);
+    if(mode==="left"){
+      const minus=document.createElement("button");minus.textContent="−10ml";minus.onclick=()=>{left=Math.max(10,left-10);draw()};box.appendChild(minus);
+      const plus=document.createElement("button");plus.textContent="+10ml";plus.onclick=()=>{left=Math.min(spoons*60,left+10);draw()};box.appendChild(plus);
+    }
+    const save=document.createElement("button");save.textContent="저장";save.onclick=()=>{hideFeedback();record(child,"formula",spoons*60-left);};box.appendChild(save);
+    const close=document.createElement("button");close.textContent="✕ 닫기";close.className="gray";close.onclick=hideFeedback;box.appendChild(close);
+  }; draw(); fb.classList.remove("hidden");
+}
+async function setSolidsAmount(a){try{await rpc("app_set_solids_amount",{p_pin:pin,p_amount:a});await refresh();toast("바꿨어요");}catch(e){toast(e.message);}}
 function showFeedback(child, type, amount){
   const name=CHILDREN[child]; let msg="", choices=[];
   const close={label:"알겠어요", gray:true, fn:hideFeedback};
@@ -631,7 +675,7 @@ function showFeedback(child, type, amount){
       msg=name+" 이유식 먹은 지 "+minsAgo(lastSolids)+"분이라 배고플 수 있어요. "+plan.text;
       choices=[{label:"분유 "+plan.amount+"ml 줬어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"formula",plan.amount);}},close];
     } else if (minsAgo(lastMilk)>=150 && solidsDone<state.meals_per_day && hourNow>=8.5 && hourNow<18.5 && (!lastSolids||lastSolids.created_at<lastMilk.created_at)){
-      msg=name+" 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 이유식 130g 먹을 때예요";
+      msg=name+" 마지막 수유 뒤 "+minsAgo(lastMilk)+"분이라 이유식 "+state.solids_amount+"g 먹을 때예요";
       choices=[{label:"이유식 시작했어요",fn:()=>{hideFeedback(); speechSynthesis.cancel();record(child,"solids");}},close];
     } else if (minsAgo(lastMilk)>=150){
       const plan=formulaPlan(child);
@@ -694,7 +738,7 @@ function showLeftover(child,type,amount){
   const fb=ensureFeedback();
   const box=fb.querySelector(".choices"); box.innerHTML="";
   const render=()=>{
-    fb.querySelector(".msg").textContent="남긴 양 "+left+unit;
+    fb.querySelector(".msg").innerHTML="남긴 양<br><span class='leftNum'>"+left+unit+"</span>";
     box.innerHTML="";
     const minus=document.createElement("button"); minus.textContent="−10";
     minus.onclick=()=>{left=Math.max(10,left-10);render();};
@@ -762,7 +806,7 @@ document.getElementById("undoBtn").onclick = async ()=>{
 let armedEvent=null;
 function editAmount(id){
   const e=state.events.find(x=>x.id===id); if(!e)return;
-  window._amt=e.amount||(e.type==="solids"?130:0);
+  window._amt=e.amount||(e.type==="solids"?state.solids_amount:0); window._left=0;
   window._time=new Date(e.created_at);
   const unit=e.type==="solids"?"g":"ml";
   const draw=()=>{
@@ -771,9 +815,12 @@ function editAmount(id){
     <div class="msg" style="font-size:24px">시각 ${fmtTime(window._time)}</div>
     <div class="choices"><button onclick="window._time=new Date(window._time.getTime()-10*60000);window._drawEdit()">−10분</button>
     <button onclick="window._time=new Date(window._time.getTime()+10*60000);window._drawEdit()">+10분</button></div>
-    ${e.type==="formula"||e.type==="solids"?`<div class="msg" style="font-size:24px;margin-top:12px">양 ${window._amt}${unit}</div>
+    ${e.type==="formula"||e.type==="solids"?`<div class="msg" style="font-size:24px;margin-top:12px">먹은 양 <span class="leftNum">${window._amt}${unit}</span></div>
     <div class="choices"><button onclick="window._amt=Math.max(0,window._amt-10);window._drawEdit()">−10</button>
-    <button onclick="window._amt+=10;window._drawEdit()">+10</button></div>`:""}
+    <button onclick="window._amt+=10;window._drawEdit()">+10</button></div>
+    <div class="choices"><button onclick="window._amt=${e.type==="solids"?"state.solids_amount":"window._amt"};window._left=0;window._drawEdit()">다 먹었어요</button>
+    <button onclick="window._left=Math.min(window._amt,(window._left||0)+10);window._amt=Math.max(0,${e.type==="solids"?"state.solids_amount":"window._amt+window._left"}-window._left);window._drawEdit()">남긴 양 +10</button></div>
+    ${window._left?`<div class="msg">남긴 양 <span class="leftNum">${window._left}${unit}</span></div>`:""}`:""}
     <div class="choices" style="margin-top:12px"><button onclick="saveAmount('${id}')">저장</button>
     <button class="gray" onclick="hideFeedback()">닫기</button></div>`;
     box.classList.remove("hidden");
