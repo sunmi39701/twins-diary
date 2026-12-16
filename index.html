@@ -213,7 +213,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
       </details>
       <details><summary>오늘 기록</summary><div id="timeline"></div></details>
       <details><summary>근거</summary>
-        <p>이유식 "+state.solids_amount+"g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
+        <p>이유식 <span id="solidsAmt">130</span>g을 먹는 시기에는 이유식과 분유를 2~3시간 띄우는 분리수유가 권장돼요(삐뽀삐뽀 이유식, 대한모유수유의사회 답변 기준).</p>
         <p>분유 하루 총량은 600~700ml를 목표로 하고, 이유식은 130g씩 유지해 분유가 줄지 않게 해요, 배고픔 신호가 시간표보다 우선이에요.</p>
         <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
       </details>
@@ -607,6 +607,7 @@ function render(){
       <div class="label">🍚 이유식</div>
       <div class="amounts" style="grid-template-columns:1fr"><button class="c-solids" onclick="record('${child}','solids')">이유식 시작</button></div>
     </div>`).join("");
+  const _sa=document.getElementById("solidsAmt"); if(_sa)_sa.textContent=state.solids_amount;
   document.getElementById("frameMeals").textContent =
     "이유식은 하루 "+state.meals_per_day+"번, 한 번 "+state.solids_amount+"g이에요.";
   /* 타임라인 */
@@ -859,12 +860,12 @@ async function setMeals(n){
 
 function renderJournal(){
   const tab=document.getElementById("journalTab"); if(tab)tab.classList.toggle("hidden",role!=="admin");
+  const tabs=document.querySelector(".tabs"); if(tabs)tabs.style.gridTemplateColumns="repeat("+(role==="admin"?6:5)+",1fr)";
   const box=document.getElementById("journalBox"); if(!box||role!=="admin")return;
-  const seed=[{date:"2026-12-16",text:"다연이 독감접종을 다녀왔다. 쌍둥이 일과 앱을 만든다고 밤을 새워 수면이 부족했고, 다연이와 단둘이 상호작용하는 밤잠 시간에 빨리 자라고 다그친 게 후회된다. 내일은 그 시간을 더 천천히 보내고 싶다."}];
   const saved=state.notes.filter(n=>n.text.startsWith("[육아일기]")).map(n=>({date:n.created_at.slice(0,10),text:n.text.replace("[육아일기] ","")}));
-  box.innerHTML=[...saved,...seed].map(e=>`<div style="background:#fff;border-radius:16px;padding:18px;margin:12px 0"><b>${e.date}</b><p style="font-size:22px;line-height:1.6">${e.text}</p></div>`).join("");
+  box.innerHTML=(saved.length?saved:[{date:"",text:"아직 육아일기가 없어요."}]).map(e=>`<div style="background:#fff;border-radius:16px;padding:18px;margin:12px 0"><b>${e.date}</b><p style="font-size:22px;line-height:1.6">${e.text}</p></div>`).join("");
 }
-/* ---------- 일기 통계 ---------- */
+/* ---------- 통계 ---------- */
 function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function statsFor(child, from, to){
   const ev=state.events.filter(e=>e.child===child)
@@ -989,16 +990,16 @@ function renderDiary(){
        <button onclick="moveDiary(-1)">◀ 어제</button><div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div><button onclick="moveDiary(1)">내일 ▶</button>
      </div>
      <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
-    section(sel+" 일기",selDay,selNext,selPrev,selDay)+
-    section("오늘 일기",today,tomorrow,yesterday,today)+
+    section(sel+" 통계",selDay,selNext,selPrev,selDay)+
+    section("오늘 통계",today,tomorrow,yesterday,today)+
+    state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,3).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
     section("이번 주 브리핑 (하루 평균)",weekStart,tomorrow,null,null,Math.round((tomorrow-weekStart)/86400000))+
     section("이번 달 통계 (하루 평균)",monthStart,tomorrow,null,null,Math.round((tomorrow-monthStart)/86400000))+trendHtml()+
     `<h2>체온·체중 기록</h2><div class="tl-cols">`+
     ["sijun","siho"].map(c=>`<div class="tl-col ${c}"><h3>${CHILDREN[c]}</h3>
       <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button><button class="big c-wake" onclick="showMeasure('${c}','체중',8.0,'kg')">⚖️ 체중</button></div>`).join("")+"</div>"+
     growthHtml()+
-    state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,3).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
-    `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
+    `<p>자정이 지나면 오늘 통계가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
 }
 
 
