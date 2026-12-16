@@ -454,7 +454,8 @@ function nowText(child){
   if(lastMilk && minsAgo(lastMilk)>=180 && hour<19.5)
     return "마지막 수유 뒤 3시간 지났어요. 분유 2스푼(120ml)을 주세요";
   if(last && last.type==="bath") return "목욕했어요. 보습하고 막수 준비하세요";
-  if(lastMilk && minsAgo(lastMilk)<60) return "수유 직후예요. 트림시키고 세워 안아주세요";
+  if(lastMilk && minsAgo(lastMilk)<20) return "수유 직후예요. 트림시키고 세워 안아주세요";
+  if(lastMilk && minsAgo(lastMilk)<60) return "수유한 지 "+minsAgo(lastMilk)+"분 됐어요. 잘 놀면 그대로 두세요";
   if(last && last.type==="play") return "잘 놀고 있어요. 다음 수유·낮잠 신호를 봐주세요";
   return "잘 놀면 그대로 두고, 배고픔·졸음 신호를 봐주세요";
 }
