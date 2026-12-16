@@ -628,7 +628,7 @@ function render(){
     <p>이유식 기본량</p>
     <div class="childPick">${[100,120,130,140,150,160,180,200].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary(); renderJournal();
-  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |\[육아일기\])/.test(n.text)).length;
+  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |\[육아일기\]|\[평가\])/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
   badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
 }
@@ -997,6 +997,7 @@ function renderDiary(){
     ["sijun","siho"].map(c=>`<div class="tl-col ${c}"><h3>${CHILDREN[c]}</h3>
       <button class="big c-wake" onclick="showMeasure('${c}','체온',36.5,'도')">🌡️ 체온</button><button class="big c-wake" onclick="showMeasure('${c}','체중',8.0,'kg')">⚖️ 체중</button></div>`).join("")+"</div>"+
     growthHtml()+
+    state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,3).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
     `<p>자정이 지나면 오늘 일기가 어제 기록으로 넘어가요. 일요일에는 이번 주, 월말에는 이번 달을 여기서 마무리로 봐요.</p>`;
 }
 
@@ -1135,7 +1136,7 @@ document.getElementById("noteSave").onclick = async ()=>{
   document.getElementById("noteInput").value="";
 };
 function renderNotes(){
-  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |\[육아일기\])/.test(n.text)).map(n=>`
+  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |\[육아일기\]|\[평가\])/.test(n.text)).map(n=>`
     <div class="note-row ${n.confirmed_at?"done":""}">
       <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
       ${esc(n.text)}
