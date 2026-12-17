@@ -637,9 +637,7 @@ function render(){
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
         <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button><button class="big c-sleep" onclick="record('${child}','night')">🌙 밤잠</button>
         <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
-        <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
-        <button class="big c-fuss" onclick="record('${child}','fuss')">😢 보채요</button>
-        <button class="big c-fuss" onclick="showPoop('${child}')">💩 응가</button>
+        <button class="big" onclick="showPoop('${child}')">💩 응가</button><button class="big" onclick="record('${child}','bath')">🛁 목욕</button><button class="big" onclick="record('${child}','fuss')">😢 보채요</button>
         <button class="big c-bath" onclick="saveNoteRecord('${child}','약 먹였어요')">💊 약</button>
       </div>
       <div class="amounts" style="grid-template-columns:1fr;margin-top:10px"><button class="c-formula" onclick="showFormula('${child}')">🍼 분유</button></div>
