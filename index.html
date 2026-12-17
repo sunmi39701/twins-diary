@@ -632,7 +632,7 @@ function render(){
       <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br><span data-nap="${child}">${napSummary(child)}</span></div>
       <div class="grid">
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
-        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button><button class="big c-sleep" onclick="record('${child}','sleep')">🌙 밤잠</button>
+        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button><button class="big c-sleep" onclick="saveNoteRecord('${child}','밤잠')">🌙 밤잠</button>
         <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
         <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
         <button class="big c-fuss" onclick="record('${child}','fuss')">😢 보채요</button>
