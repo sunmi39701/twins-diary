@@ -719,8 +719,17 @@ function render(){
         <div class="tl-row"><span>${({wake:"☀️",sleep:"🛏️",night:"🌙",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${e.label||TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):(e.type==="solids"?" · 양 미입력":"")}</span>
         ${e.type==="note"?"":`<button class="del" onclick="editAmount('${e.id}')">수정</button>`}<button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
         || "<p>아직 기록이 없어요</p>")+"</div>").join("")+"</div>";
-  /* 설정 */
+  /* 남길말 아이 선택 버튼도 DB 이름으로 */
+  document.querySelectorAll(".childPick button[data-child]").forEach(b=>{ b.textContent=CHILDREN[b.dataset.child]; });
+  /* 설정 (이름 입력 중에는 폴링 렌더가 입력칸을 지우지 않게 건너뜀) */
+  if(!["name1","name2"].includes(document.activeElement&&document.activeElement.id))
   document.getElementById("settingsBox").innerHTML = `` + (role==="admin" ? `
+    <p>아이 이름 (저장하면 모든 기기에 바로 떠요)</p>
+    <div class="row">
+      <input id="name1" value="${esc(CHILDREN.sijun)}" maxlength="10" style="flex:1;font-size:22px;padding:10px;border:2px solid #e6c65c;border-radius:12px">
+      <input id="name2" value="${esc(CHILDREN.siho)}" maxlength="10" style="flex:1;font-size:22px;padding:10px;border:2px solid #7fb8dd;border-radius:12px">
+    </div>
+    <button onclick="saveNames()" style="width:100%;margin-top:8px">이름 저장</button>
     <p>이유식 하루 횟수</p>
     <div class="childPick">
       <button class="${state.meals_per_day===2?"on":""}" onclick="setMeals(2)">2번</button>
@@ -729,7 +738,7 @@ function render(){
     <p>이유식 기본량</p>
     <div class="childPick">${[100,120,130,140,150,160,180,200].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary(); renderJournal();
-  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\])/.test(n.text)).length;
+  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\]|\[이름\])/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
   badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
 }
@@ -979,6 +988,17 @@ async function deleteEvent(id,btn){
   try { try{await rpc("app_delete_event",{p_pin:pin,p_id:id});}catch(_){await rpc("app_delete_note",{p_pin:pin,p_id:id});} await refresh(); }
   catch(e){ toast(e.message); }
 }
+async function saveNames(){
+  const a=document.getElementById("name1").value.trim(), b=document.getElementById("name2").value.trim();
+  if(!a||!b){ toast("이름을 둘 다 써주세요"); return; }
+  if(/[,\[\]]/.test(a+b)){ toast("이름에 , [ ] 는 쓸 수 없어요"); return; }
+  try{
+    const old=state.notes.filter(n=>n.text.startsWith("[이름]"));
+    await rpc("app_add_note",{p_pin:pin,p_text:"[이름] "+a+","+b,p_child:null});
+    for(const n of old){ try{ await rpc("app_delete_note",{p_pin:pin,p_id:n.id}); }catch(e){} }
+    CHILDREN={sijun:a,siho:b}; toast("이름 저장했어요"); await refresh(true);
+  }catch(e){ toast(e.message); }
+}
 async function setMeals(n){
   try { await rpc("app_set_meals",{p_pin:pin,p_meals:n}); await refresh(); toast("바꿨어요"); }
   catch(e){ toast(e.message); }
@@ -1044,10 +1064,10 @@ function trendHtml(){
     const a=statsFor("sijun",d,next), b=statsFor("siho",d,next);
     const bar=(v,max,color)=>`<div style="height:14px;background:#eee;border-radius:7px;overflow:hidden"><div style="height:100%;width:${Math.min(100,v/max*100)}%;background:${color}"></div></div>`;
     return `<div style="margin:12px 0"><b>${d.getMonth()+1}/${d.getDate()}</b>
-      <div>아기1 🍼${a.formula} 🥣${a.solids} 🌙${fmtDur(a.napMin)}</div>${bar(a.formula,700,"#e6c65c")}
-      <div>아기2 🍼${b.formula} 🥣${b.solids} 🌙${fmtDur(b.napMin)}</div>${bar(b.formula,700,"#7fb8dd")}</div>`;
+      <div>${esc(CHILDREN.sijun)} 🍼${a.formula} 🥣${a.solids} 🌙${fmtDur(a.napMin)}</div>${bar(a.formula,700,"#e6c65c")}
+      <div>${esc(CHILDREN.siho)} 🍼${b.formula} 🥣${b.solids} 🌙${fmtDur(b.napMin)}</div>${bar(b.formula,700,"#7fb8dd")}</div>`;
   }).join("");
-  return `<h2>최근 14일 변화</h2><p>막대는 분유량이에요. 아기1 노랑, 아기2 하늘.</p>${rows}`;
+  return `<h2>최근 14일 변화</h2><p>막대는 분유량이에요. ${esc(CHILDREN.sijun)} 노랑, ${esc(CHILDREN.siho)} 하늘.</p>${rows}`;
 }
 function moveDiary(n){
   const cur=window._diaryDate?new Date(window._diaryDate+"T00:00:00"):new Date();
@@ -1252,7 +1272,7 @@ document.getElementById("notePresets").innerHTML = PRESETS.map((p,i)=>
   `<button class="${p.c}" onclick="presetNote(${i})">${p.t}</button>`).join("");
 async function presetNote(i){
   const p=PRESETS[i];
-  if (p.child && !noteChild){ toast("먼저 아기1·아기2를 눌러주세요"); return; }
+  if (p.child && !noteChild){ toast("먼저 "+CHILDREN.sijun+"·"+CHILDREN.siho+"를 눌러주세요"); return; }
   let text=p.t;
   if (p.wound){ const where=prompt("어디에 상처가 있나요? (예: 이마)");
     if(where) text="상처 발견했어요: "+where; }
@@ -1269,7 +1289,7 @@ document.getElementById("noteSave").onclick = async ()=>{
   document.getElementById("noteInput").value="";
 };
 function renderNotes(){
-  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\])/.test(n.text)).map(n=>`
+  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\]|\[이름\])/.test(n.text)).map(n=>`
     <div class="note-row ${n.confirmed_at?"done":""}">
       <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
       ${esc(n.text)}
