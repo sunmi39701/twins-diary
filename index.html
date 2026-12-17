@@ -1007,7 +1007,7 @@ function renderDiary(){
   const section=(title,from,to,prevFrom,prevTo,avgDays)=>`<h2>${title}</h2><div class="tl-cols">`+
     ["sijun","siho"].map(c=>statCard(c,title,statsFor(c,from,to),
       prevFrom?statsFor(c,prevFrom,prevTo):null,avgDays)).join("")+"</div>";
-  const sel=window._diaryDate||today.toISOString().slice(0,10);
+  const sel=window._diaryDate||new Date(yesterday.getTime()-yesterday.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const selDay=dayStart(sel+"T00:00:00"), selNext=new Date(selDay); selNext.setDate(selNext.getDate()+1);
   const selPrev=new Date(selDay); selPrev.setDate(selPrev.getDate()-1);
   box.innerHTML =
@@ -1016,7 +1016,7 @@ function renderDiary(){
        <button onclick="moveDiary(-1)">◀ 어제</button><div style="font-size:26px;font-weight:900;text-align:center;padding:16px">${sel}</div><button onclick="moveDiary(1)">내일 ▶</button>
      </div>
      <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
-    section(sel+" 통계",selDay,selNext,selPrev,selDay)+
+    section((window._diaryDate?sel+" 통계":"어제 통계"),selDay,selNext,selPrev,selDay)+
     section("오늘 통계",today,tomorrow,yesterday,today)+
     state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,3).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
     section("이번 주 브리핑 (하루 평균)",weekStart,tomorrow,null,null,Math.round((tomorrow-weekStart)/86400000))+
