@@ -177,6 +177,7 @@ setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
   button { transition:transform .08s, filter .08s; -webkit-tap-highlight-color:transparent; }
   button:active { transform:scale(.94); filter:brightness(.88); }
 @media(orientation:landscape){.charImg{display:none}h1{font-size:24px}.tabs button{padding:8px 0;font-size:19px}.big{padding:10px 4px;font-size:20px}.amounts button{padding:10px 4px;font-size:20px}.card{padding:10px}.now{font-size:17px}}
+body{font-size:19px}.now{font-size:21px}.big{font-size:25px}
 </style>
 </head>
 <body>
@@ -221,7 +222,7 @@ setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
         <p>열·구토·축 처짐 등 이상하면 보호자와 병원에 먼저 연락하세요.</p>
       </details>
       <details><summary>설정</summary>
-        <div id="settingsBox"></div><p>글씨 크기</p><div class="childPick"><button onclick="setFontScale(0.9)">작게</button><button onclick="setFontScale(1)">보통</button><button onclick="setFontScale(1.15)">크게</button></div>
+        <div id="settingsBox"></div>
         <button class="big c-fuss" style="width:100%;margin-top:12px" onclick="logout()">비밀번호 다시 입력</button>
       </details>
     </section>
@@ -734,7 +735,7 @@ function showFeedback(child, type, amount, tempId){
       "깨면 기상 버튼을 눌러주세요";
     choices=[close,cancel];
   } else if (type==="wake"){
-    msg=name+" 일어났어요. "+nowText(child);
+    msg=name+" 일어났어요. "+napSummary(child)+" 자고 일어났네요. "+nowText(child);
     choices=[close,cancel];
   } else if (type==="breast"){
     const ev=todayEvents(child);
