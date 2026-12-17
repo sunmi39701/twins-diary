@@ -321,7 +321,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9SpmQYK_MghPMZJFMghvNw_Le_D8HEP
 /* ================================================= */
 
 const MOCK = SUPABASE_PUBLISHABLE_KEY.includes("여기에") || location.search.includes("mock");
-const CHILDREN = { sijun:"아기1", siho:"아기2" };
+const CHILDREN = JSON.parse(localStorage.getItem("names")||'{"sijun":"아기1","siho":"아기2"}');
 const TYPES = { wake:"기상", sleep:"낮잠", night:"밤잠", breast:"모유", formula:"분유", solids:"이유식",
                 fuss:"보챔", sleepy:"졸림", play:"잘 놀아요", bath:"목욕" };
 const ROOMS = ["안방","드레스룸","발코니","안방 화장실","주방","거실","펜트리","현관","공용 화장실","작은방","첫째이방","세탁실"];
