@@ -23,7 +23,7 @@ localStorage.removeItem("fontScale");
   body { margin:0; font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
          background:#fff8f0; color:#111; font-size:20px; }
   button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
-  .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{background:#ff9800!important;color:#fff!important}
+  .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{outline:4px solid #e53935;outline-offset:-4px}
 
   /* PIN 화면 */
   #pinScreen { max-width:420px; margin:0 auto; padding:32px 20px; text-align:center; }
@@ -632,7 +632,7 @@ function render(){
       <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br><span data-nap="${child}">${napSummary(child)}</span></div>
       <div class="grid">
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
-        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button>
+        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button><button class="big c-sleep" onclick="record('${child}','sleep')">🌙 밤잠</button>
         <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
         <button class="big c-bath" onclick="record('${child}','bath')">🛁 목욕</button>
         <button class="big c-fuss" onclick="record('${child}','fuss')">😢 보채요</button>
