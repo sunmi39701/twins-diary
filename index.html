@@ -188,6 +188,48 @@ button{transition:transform .12s}button:active{transform:scale(.96)}
   .pendingSolids button{font-size:21px;font-weight:900;padding:16px 4px;color:#4a4038;background:#cfe3bd;white-space:normal;line-height:1.25;word-break:keep-all}
   .pendingSolids button.left{background:#f8cfa5}
   @media(max-width:700px){.pendingSolids p{font-size:19px}.pendingSolids button{font-size:19px;padding:14px 2px}}
+  /* 버튼 빈도순 재배치 (2026-12-18): 분유·이유식 맨 위 크게, 기상·낮잠·밤잠 컬러,
+     보조 버튼은 흰색/연회색으로 시선 분산 방지. 취소 바는 슬림하게. */
+  #topBar{padding:8px 10px 6px}
+  #undoBtn{font-size:22px;padding:9px 8px;line-height:1.2;white-space:normal;word-break:keep-all}
+  #undoSub{display:inline-block;font-size:16px;margin:0 0 0 8px}
+  .tabs{margin-top:8px}
+  .tabs button{padding:11px 0}
+  .primaryGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .primaryGrid button{font-size:27px;font-weight:900;padding:24px 2px;color:#33373d;
+    border:2px solid rgba(0,0,0,.18)}
+  .primaryGrid .c-formula{background:#9cc8ee}
+  .primaryGrid .c-solids{background:#a9d18e}
+  .sleepGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .sleepGrid .wide{grid-column:1/-1}
+  .c-night{background:#b7a6dd}
+  .auxGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .auxGrid button{background:#fff;color:#5a5348;border:1.5px solid #e7ded2;
+    font-size:23px;font-weight:800;padding:15px 2px}
+  button{transition:transform .18s ease-out,filter .18s ease-out}
+  button:active{transform:scale(.96);filter:brightness(.9)}
+  @media(max-width:700px){
+    #undoBtn{font-size:20px;padding:8px 6px}
+    #undoSub{font-size:15px}
+    .tabs button{padding:10px 0}
+    /* 390px에서 쌍둥이 카드가 나란히 있어 버튼 한 칸이 약 80px다.
+       '🍚 이유식'이 잘리지 않게 카드 여백을 줄이고 글자는 20px로 맞춘다. */
+    main{padding:6px}
+    .kids{gap:6px}
+    .kid{padding:9px}
+    .primaryGrid{gap:8px}
+    .primaryGrid button{font-size:20px;letter-spacing:-.04em;padding:21px 1px}
+    .sleepGrid,.auxGrid{gap:8px;margin-top:8px}
+    .sleepGrid .big{font-size:20px;letter-spacing:-.03em;padding:15px 1px}
+    .auxGrid button{font-size:19px;letter-spacing:-.03em;padding:13px 1px}
+  }
+  @media(orientation:landscape){
+    #undoBtn{font-size:19px;padding:6px 8px}
+    .tabs button{padding:7px 0}
+    .primaryGrid button{font-size:23px;padding:13px 2px}
+    .sleepGrid .big{font-size:20px;padding:10px 2px}
+    .auxGrid button{font-size:19px;padding:9px 2px}
+  }
 </style>
 </head>
 <body>
@@ -644,16 +686,22 @@ function render(){
       <h2 style="font-size:44px;margin:4px 0;color:${child==="sijun"?"#b8860b":"#1e6fa8"}">${CHILDREN[child]}</h2>
       <div class="now" data-now="${child}">지금: ${nowText(child)}</div>
       <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br><span data-nap="${child}">${napSummary(child)}</span></div>
-      <div class="grid">
-        <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
-        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button><button class="big c-sleep" onclick="record('${child}','night')">🌙 밤잠</button>
-        <button class="big c-breast" onclick="record('${child}','breast')">🤱 모유</button>
-        <button class="big" onclick="showPoop('${child}')">💩 응가</button><button class="big" onclick="record('${child}','bath')">🛁 목욕</button><button class="big" onclick="record('${child}','fuss')">😢 보채요</button>
-        <button class="big c-bath" onclick="saveNoteRecord('${child}','약 먹였어요')">💊 약</button>
+      <div class="primaryGrid">
+        <button class="c-formula" onclick="showFormula('${child}')">🍼 분유</button>
+        <button class="c-solids" onclick="record('${child}','solids')">🍚 이유식</button>
       </div>
-      <div class="amounts" style="grid-template-columns:1fr;margin-top:10px"><button class="c-formula" onclick="showFormula('${child}')">🍼 분유</button></div>
-      <div class="label">🍚 이유식</div>
-      <div class="amounts" style="grid-template-columns:1fr"><button class="c-solids" onclick="record('${child}','solids')">이유식 시작</button></div>
+      <div class="sleepGrid">
+        <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
+        <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button>
+        <button class="big c-night wide" onclick="record('${child}','night')">🌙 밤잠</button>
+      </div>
+      <div class="auxGrid">
+        <button onclick="record('${child}','breast')">🤱 모유</button>
+        <button onclick="showPoop('${child}')">💩 응가</button>
+        <button onclick="record('${child}','bath')">🛁 목욕</button>
+        <button onclick="record('${child}','fuss')">😢 보채요</button>
+        <button onclick="saveNoteRecord('${child}','약 먹였어요')">💊 약</button>
+      </div>
       ${(()=>{const pend=pendingSolids(child); if(!pend.length) return ""; const e=pend[0];
         return `<div class="pendingSolids"><p>🥣 ${fmtTime(e.created_at)} 이유식 양을 아직 안 넣었어요${pend.length>1?" ("+pend.length+"번)":""}</p>
         <div class="row"><button onclick="adjustAmount('${child}','solids',${state.solids_amount},'${e.id}')">${state.solids_amount}g 다 먹었어요</button>
