@@ -650,7 +650,7 @@ function render(){
   const today=new Date().toDateString();
   document.getElementById("timeline").innerHTML = `<div class="tl-cols">`+
     ["sijun","siho"].map(child=>`<div class="tl-col ${child}"><h3>${CHILDREN[child]}</h3>`+
-      ([...state.events,...state.notes.filter(n=>/^(응가|약 |체온|체중)/.test(n.text)).map(n=>({id:n.id,child:n.child,type:"note",amount:null,created_at:n.created_at,label:n.text}))].filter(e=>e.child===child&&new Date(e.created_at).toDateString()===today)
+      ([...state.events,...state.notes.filter(n=>/^(응가|약 |체온|체중|밤잠)/.test(n.text)).map(n=>({id:n.id,child:n.child,type:"note",amount:null,created_at:n.created_at,label:n.text}))].filter(e=>e.child===child&&new Date(e.created_at).toDateString()===today)
         .slice().reverse().map(e=>`
         <div class="tl-row"><span>${({wake:"☀️",sleep:"🛏️",breast:"🤱",formula:"🍼",solids:"🥣",bath:"🛁",fuss:"😢",sleepy:"🥱",play:"🧸"})[e.type]||""} ${fmtTime(e.created_at)} ${e.label||TYPES[e.type]}${e.amount?(" "+e.amount+(e.type==="solids"?"g":"ml")):""}</span>
         <button class="del" onclick="editAmount('${e.id}')">수정</button><button class="del" onclick="deleteEvent('${e.id}',this)">삭제</button></div>`).join("")
@@ -665,7 +665,7 @@ function render(){
     <p>이유식 기본량</p>
     <div class="childPick">${[100,120,130,140,150,160,180,200].map(a=>`<button class="${state.solids_amount===a?"on":""}" onclick="setSolidsAmount(${a})">${a}g</button>`).join("")}</div>` : "<p>이유식 횟수와 기본량은 관리자만 바꿀 수 있어요</p>");
   renderItems(); renderNotes(); renderDiary(); renderJournal();
-  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |\[육아일기\]|\[평가\])/.test(n.text)).length;
+  const unread = state.notes.filter(n=>!n.confirmed_at && !/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\])/.test(n.text)).length;
   const badge=document.getElementById("noteBadge");
   badge.textContent=unread; badge.classList.toggle("hidden", unread===0);
 }
@@ -1191,7 +1191,7 @@ document.getElementById("noteSave").onclick = async ()=>{
   document.getElementById("noteInput").value="";
 };
 function renderNotes(){
-  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |\[육아일기\]|\[평가\])/.test(n.text)).map(n=>`
+  document.getElementById("noteList").innerHTML = state.notes.filter(n=>!/^(체온|체중|응가|약 |밤잠|\[육아일기\]|\[평가\])/.test(n.text)).map(n=>`
     <div class="note-row ${n.confirmed_at?"done":""}">
       <div class="time">${fmtTime(n.created_at)}${n.child?(" · "+CHILDREN[n.child]):""}${n.confirmed_at?" · 확인했어요":""}</div>
       ${esc(n.text)}
