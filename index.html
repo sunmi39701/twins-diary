@@ -1055,7 +1055,7 @@ function renderDiary(){
      <input type="date" value="${sel}" onchange="window._diaryDate=this.value;renderDiary()" style="font-size:26px;padding:14px;width:100%;margin-top:10px">`+
     section((window._diaryDate?sel+" 통계":"어제 통계"),selDay,selNext,selPrev,selDay)+
     section("오늘 통계",today,tomorrow,yesterday,today)+
-    state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,3).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
+    state.notes.filter(n=>n.text.startsWith("[평가]")).slice(0,1).map(n=>`<div style="background:#fff9c4;border-radius:6px;padding:18px;margin:14px 0;box-shadow:2px 3px 8px rgba(0,0,0,.18);transform:rotate(-.5deg)"><b>📌 어제 평가</b><p style="font-size:21px;line-height:1.6">${n.text.replace("[평가] ","")}</p></div>`).join("")+
     section("이번 주 브리핑 (하루 평균)",weekStart,tomorrow,null,null,Math.round((tomorrow-weekStart)/86400000))+
     section("이번 달 통계 (하루 평균)",monthStart,tomorrow,null,null,Math.round((tomorrow-monthStart)/86400000))+trendHtml()+
     `<h2>체온·체중 기록</h2><div class="tl-cols">`+
