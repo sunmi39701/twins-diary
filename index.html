@@ -588,6 +588,7 @@ function nowText(child){
 }
 
 /* ---------- 렌더링 ---------- */
+function napSummary(child){const ev=todayEvents(child);let total=0,last=0,start=null;ev.forEach(e=>{if(e.type==="sleep")start=new Date(e.created_at);if(e.type==="wake"&&start){last=Math.round((new Date(e.created_at)-start)/60000);total+=last;start=null;}});if(start){last=Math.round((Date.now()-start)/60000);total+=last;}const fmt=m=>Math.floor(m/60)+"시간 "+(m%60)+"분";return "낮잠 총 "+fmt(total)+" · 직전 "+fmt(last);}
 function render(){
   loadAssets();
   /* 취소 버튼 */
@@ -602,7 +603,7 @@ function render(){
     <div class="kid ${child}">
       <h2 style="font-size:44px;margin:4px 0;color:${child==="sijun"?"#b8860b":"#1e6fa8"}">${CHILDREN[child]}</h2>
       <div class="now" data-now="${child}">지금: ${nowText(child)}</div>
-      <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번</div>
+      <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br>${napSummary(child)}</div>
       <div class="grid">
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
         <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button>
