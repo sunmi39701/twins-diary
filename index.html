@@ -242,7 +242,7 @@ button{transition:transform .12s}button:active{transform:scale(.92);filter:brigh
   <div id="pinDots"></div>
   <div id="pinMsg"></div>
   <div class="keypad" id="keypad"></div>
-  <div id="mockNotice" class="hidden"></div>
+  <div id="mockNotice" class="hidden"></div><div style="color:#999;font-size:14px;margin-top:14px">v114</div>
 </section>
 
 <!-- 앱 본체 -->
@@ -320,6 +320,7 @@ const SUPABASE_URL = "https://mpldximidfhclkbwjrig.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9SpmQYK_MghPMZJFMghvNw_Le_D8HEP";
 /* ================================================= */
 
+const APP_VERSION=114;
 const MOCK = SUPABASE_PUBLISHABLE_KEY.includes("여기에") || location.search.includes("mock");
 let CHILDREN={sijun:"아기1",siho:"아기2"};
 const TYPES = { wake:"기상", sleep:"낮잠", night:"밤잠", breast:"모유", formula:"분유", solids:"이유식",
@@ -426,7 +427,10 @@ async function refresh(force){
   try { const next = await rpc("app_get_state", { p_pin:pin });
     const j = JSON.stringify(next);
     if (!force && j===lastStateJson) return;
-    lastStateJson=j; const _n=(next.notes||[]).find(n=>n.text.startsWith("[이름]")); if(_n){const [a,b]=_n.text.replace("[이름] ","").split(","); CHILDREN={sijun:a,siho:b};}
+    lastStateJson=j;
+    if(next.child_names&&next.child_names.sijun&&next.child_names.siho){CHILDREN={sijun:next.child_names.sijun,siho:next.child_names.siho};}
+    else{const _n=(next.notes||[]).find(n=>n.text.startsWith("[이름]")); if(_n){const [a,b]=_n.text.replace("[이름] ","").split(",").map(x=>x.trim()); if(a&&b)CHILDREN={sijun:a,siho:b};}}
+    document.title=CHILDREN.sijun+CHILDREN.siho+" 일과";
     /* 저장 중인 방금 기록은 폴링이 옛 상태로 덮어 지우지 않게 맨 앞에 유지한다.
        (낮잠을 눌렀는데 취소 버튼에 그 전 분유가 뜨던 문제) */
     const temps=(state.events||[]).filter(e=>savingTemps.has(e.id));
@@ -993,9 +997,7 @@ async function saveNames(){
   if(!a||!b){ toast("이름을 둘 다 써주세요"); return; }
   if(/[,\[\]]/.test(a+b)){ toast("이름에 , [ ] 는 쓸 수 없어요"); return; }
   try{
-    const old=state.notes.filter(n=>n.text.startsWith("[이름]"));
-    await rpc("app_add_note",{p_pin:pin,p_text:"[이름] "+a+","+b,p_child:null});
-    for(const n of old){ try{ await rpc("app_delete_note",{p_pin:pin,p_id:n.id}); }catch(e){} }
+    await rpc("app_set_child_names",{p_pin:pin,p_name1:a,p_name2:b});
     CHILDREN={sijun:a,siho:b}; toast("이름 저장했어요"); await refresh(true);
   }catch(e){ toast(e.message); }
 }
