@@ -13,8 +13,9 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
  sessionStorage.setItem("fresh","1");
  location.replace(location.pathname+"?v="+Date.now());
 }
-function setFontScale(v){document.body.style.zoom=v;localStorage.setItem("fontScale",v)}
-setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
+/* 글자 크기 옵션은 없앴다(2026-12-17). 예전에 기기에 저장된 배율이 남아 있으면
+   옵션을 지워도 그 기기만 계속 크게/작게 보이므로, 저장값을 지우고 배율을 1로 되돌린다. */
+localStorage.removeItem("fontScale");
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
@@ -177,7 +178,8 @@ setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
   button { transition:transform .08s, filter .08s; -webkit-tap-highlight-color:transparent; }
   button:active { transform:scale(.94); filter:brightness(.88); }
 @media(orientation:landscape){.charImg{display:none}h1{font-size:24px}.tabs button{padding:8px 0;font-size:19px}.big{padding:10px 4px;font-size:20px}.amounts button{padding:10px 4px;font-size:20px}.card{padding:10px}.now{font-size:17px}}
-body{font-size:19px}.now{font-size:21px}.big{font-size:25px}
+body{font-size:20px}.now{font-size:23px}.big{font-size:27px}
+@media(orientation:landscape){.now{font-size:19px}.big{font-size:22px;padding:12px 4px}h2{font-size:34px!important}}
 </style>
 </head>
 <body>
@@ -388,6 +390,9 @@ setInterval(()=>{
   document.querySelectorAll("[data-now]").forEach(el=>{
     el.textContent = "지금: " + nowText(el.dataset.now);
   });
+  document.querySelectorAll("[data-nap]").forEach(el=>{
+    el.textContent = napSummary(el.dataset.nap);
+  });
 }, 30000);
 
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -589,7 +594,27 @@ function nowText(child){
 }
 
 /* ---------- 렌더링 ---------- */
-function napSummary(child){const ev=todayEvents(child);let total=0,last=0,start=null;ev.forEach(e=>{if(e.type==="sleep")start=new Date(e.created_at);if(e.type==="wake"&&start){last=Math.round((new Date(e.created_at)-start)/60000);total+=last;start=null;}});if(start){last=Math.round((Date.now()-start)/60000);total+=last;}const fmt=m=>Math.floor(m/60)+"시간 "+(m%60)+"분";return "낮잠 총 "+fmt(total)+" · 직전 "+fmt(last);}
+function napStats(child){
+  /* 오늘 낮잠 합계는 오늘 기록으로, '몇 시간 자고 일어났는지'는 어젯밤에 잔 기록까지 본다.
+     아침 기상처럼 잔 기록이 없으면 0분이라고 지어내지 않는다. */
+  const ev=todayEvents(child);let total=0,last=null,start=null,ongoing=false;
+  ev.forEach(e=>{if(e.type==="sleep")start=new Date(e.created_at);
+    if(e.type==="wake"&&start){last=Math.round((new Date(e.created_at)-start)/60000);total+=last;start=null;}});
+  if(start){last=Math.round((Date.now()-start)/60000);total+=last;ongoing=true;}
+  const lastToday=last;
+  if(last===null){
+    const all=(state.events||[]).filter(e=>e.child===child).slice().reverse();
+    let s=null,wokeAt=null;all.forEach(e=>{if(e.type==="sleep")s=new Date(e.created_at);
+      if(e.type==="wake"&&s){last=Math.round((new Date(e.created_at)-s)/60000);wokeAt=new Date(e.created_at);s=null;}});
+    /* 방금 누른 기상에 붙은 잠만 쓴다. 어제 낮잠 길이를 오늘 기상에 붙이지 않는다. */
+    if(last!==null&&(last<=0||last>18*60||!wokeAt||Date.now()-wokeAt>5*60000))last=null;
+  }
+  return {total,last,lastToday,ongoing};
+}
+function napSummary(child){const n=napStats(child);
+  if(!n.total&&n.lastToday===null)return "낮잠 아직 없어요";
+  if(n.ongoing)return "낮잠 총 "+fmtDur(n.total)+" · 지금 자는 중 "+fmtDur(n.lastToday)+"째";
+  return "낮잠 총 "+fmtDur(n.total)+(n.lastToday!==null?" · 직전 "+fmtDur(n.lastToday):"");}
 function render(){
   loadAssets();
   /* 취소 버튼 */
@@ -604,7 +629,7 @@ function render(){
     <div class="kid ${child}">
       <h2 style="font-size:44px;margin:4px 0;color:${child==="sijun"?"#b8860b":"#1e6fa8"}">${CHILDREN[child]}</h2>
       <div class="now" data-now="${child}">지금: ${nowText(child)}</div>
-      <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br>${napSummary(child)}</div>
+      <div class="now">오늘 분유 ${todayEvents(child).filter(e=>e.type==="formula").reduce((a,e)=>a+(e.amount||0),0)}ml · 이유식 ${todayEvents(child).filter(e=>e.type==="solids").reduce((a,e)=>a+(e.amount||0),0)}g · 모유 ${todayEvents(child).filter(e=>e.type==="breast").length}번<br><span data-nap="${child}">${napSummary(child)}</span></div>
       <div class="grid">
         <button class="big c-wake" onclick="record('${child}','wake')">👶☀ 기상</button>
         <button class="big c-sleep" onclick="record('${child}','sleep')">🛏️ 낮잠</button>
@@ -735,7 +760,8 @@ function showFeedback(child, type, amount, tempId){
       "깨면 기상 버튼을 눌러주세요";
     choices=[close,cancel];
   } else if (type==="wake"){
-    msg=name+" 일어났어요. "+napSummary(child)+" 자고 일어났네요. "+nowText(child);
+    const slept=napStats(child).last;
+    msg=name+" 일어났어요."+(slept?" "+fmtDur(slept)+" 자고 일어났네요.":"")+" "+nowText(child);
     choices=[close,cancel];
   } else if (type==="breast"){
     const ev=todayEvents(child);
@@ -1055,7 +1081,7 @@ function nextHeimlich(){ heimlichIndex=Math.min(heimlichIndex+1,heimlichSteps.le
 /* ---------- 탭 ---------- */
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["home","items","diary","emergency","notes"].forEach(t=>
+  ["home","items","diary","journal","emergency","notes"].forEach(t=>
     document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
   hideFeedback(); speechSynthesis.cancel();
 });
