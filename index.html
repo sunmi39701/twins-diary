@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>시준시호 일과</title>
+<title>아기1아기2 일과</title>
 <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%23fff3d6%27/%3E%3Ctext%20x%3D%2750%27%20y%3D%2772%27%20font-size%3D%2762%27%20text-anchor%3D%27middle%27%3E%F0%9F%A7%B8%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2722%27%20fill%3D%27%23fff3d6%27/%3E%3Ctext%20x%3D%2750%27%20y%3D%2772%27%20font-size%3D%2762%27%20text-anchor%3D%27middle%27%3E%F0%9F%A7%B8%3C/text%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="시준시호 일과">
+<meta name="apple-mobile-web-app-title" content="아기1아기2 일과">
 <script>
 if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
  sessionStorage.setItem("fresh","1");
@@ -236,7 +236,7 @@ button{transition:transform .12s}button:active{transform:scale(.96)}
 
 <!-- PIN 입력 -->
 <section id="pinScreen">
-  <img src="characters.jpg" alt="시준 시호">
+  <img src="characters.jpg" alt="아기1 아기2">
   <h1>쌍둥이 일과</h1>
   <div style="font-size:24px;font-weight:700">비밀번호 4자리를 눌러주세요</div>
   <div id="pinDots"></div>
@@ -300,8 +300,8 @@ button{transition:transform .12s}button:active{transform:scale(.96)}
     <section id="tab-notes" class="hidden">
       <div class="label">누구 이야기인가요?</div>
       <div class="childPick">
-        <button data-child="sijun">시준</button>
-        <button data-child="siho">시호</button>
+        <button data-child="sijun">아기1</button>
+        <button data-child="siho">아기2</button>
       </div>
       <div class="noteGrid" id="notePresets"></div>
       <input id="noteInput" placeholder="직접 쓰기">
@@ -321,10 +321,10 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9SpmQYK_MghPMZJFMghvNw_Le_D8HEP
 /* ================================================= */
 
 const MOCK = SUPABASE_PUBLISHABLE_KEY.includes("여기에") || location.search.includes("mock");
-const CHILDREN = { sijun:"시준", siho:"시호" };
+const CHILDREN = { sijun:"아기1", siho:"아기2" };
 const TYPES = { wake:"기상", sleep:"낮잠", night:"밤잠", breast:"모유", formula:"분유", solids:"이유식",
                 fuss:"보챔", sleepy:"졸림", play:"잘 놀아요", bath:"목욕" };
-const ROOMS = ["안방","드레스룸","발코니","안방 화장실","주방","거실","펜트리","현관","공용 화장실","작은방","다연이방","세탁실"];
+const ROOMS = ["안방","드레스룸","발코니","안방 화장실","주방","거실","펜트리","현관","공용 화장실","작은방","첫째이방","세탁실"];
 
 let pin = localStorage.getItem("twins_pin") || "";
 let role = null, state = { meals_per_day:2, solids_amount:130, events:[], items:[], notes:[] };
@@ -1044,10 +1044,10 @@ function trendHtml(){
     const a=statsFor("sijun",d,next), b=statsFor("siho",d,next);
     const bar=(v,max,color)=>`<div style="height:14px;background:#eee;border-radius:7px;overflow:hidden"><div style="height:100%;width:${Math.min(100,v/max*100)}%;background:${color}"></div></div>`;
     return `<div style="margin:12px 0"><b>${d.getMonth()+1}/${d.getDate()}</b>
-      <div>시준 🍼${a.formula} 🥣${a.solids} 🌙${fmtDur(a.napMin)}</div>${bar(a.formula,700,"#e6c65c")}
-      <div>시호 🍼${b.formula} 🥣${b.solids} 🌙${fmtDur(b.napMin)}</div>${bar(b.formula,700,"#7fb8dd")}</div>`;
+      <div>아기1 🍼${a.formula} 🥣${a.solids} 🌙${fmtDur(a.napMin)}</div>${bar(a.formula,700,"#e6c65c")}
+      <div>아기2 🍼${b.formula} 🥣${b.solids} 🌙${fmtDur(b.napMin)}</div>${bar(b.formula,700,"#7fb8dd")}</div>`;
   }).join("");
-  return `<h2>최근 14일 변화</h2><p>막대는 분유량이에요. 시준 노랑, 시호 하늘.</p>${rows}`;
+  return `<h2>최근 14일 변화</h2><p>막대는 분유량이에요. 아기1 노랑, 아기2 하늘.</p>${rows}`;
 }
 function moveDiary(n){
   const cur=window._diaryDate?new Date(window._diaryDate+"T00:00:00"):new Date();
@@ -1252,7 +1252,7 @@ document.getElementById("notePresets").innerHTML = PRESETS.map((p,i)=>
   `<button class="${p.c}" onclick="presetNote(${i})">${p.t}</button>`).join("");
 async function presetNote(i){
   const p=PRESETS[i];
-  if (p.child && !noteChild){ toast("먼저 시준·시호를 눌러주세요"); return; }
+  if (p.child && !noteChild){ toast("먼저 아기1·아기2를 눌러주세요"); return; }
   let text=p.t;
   if (p.wound){ const where=prompt("어디에 상처가 있나요? (예: 이마)");
     if(where) text="상처 발견했어요: "+where; }
