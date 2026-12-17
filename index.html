@@ -13,7 +13,7 @@ if(!location.search.includes("v=")&&!sessionStorage.getItem("fresh")){
  sessionStorage.setItem("fresh","1");
  location.replace(location.pathname+"?v="+Date.now());
 }
-function setFontScale(v){document.documentElement.style.fontSize=(16*v)+"px";localStorage.setItem("fontScale",v)}
+function setFontScale(v){document.body.style.zoom=v;localStorage.setItem("fontScale",v)}
 setFontScale(parseFloat(localStorage.getItem("fontScale")||1));
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
@@ -366,11 +366,17 @@ async function loadAssets(){
  document.querySelectorAll("[data-asset]").forEach(im=>{if(assetData[im.dataset.asset])im.src=assetData[im.dataset.asset]});
  }catch(e){}
 }
+const savingTemps=new Set(); const recordTasks=new Map();
 async function refresh(force){
   try { const next = await rpc("app_get_state", { p_pin:pin });
     const j = JSON.stringify(next);
     if (!force && j===lastStateJson) return;
-    lastStateJson=j; state = next; role = state.role; render(); }
+    lastStateJson=j;
+    /* 저장 중인 방금 기록은 폴링이 옛 상태로 덮어 지우지 않게 맨 앞에 유지한다.
+       (낮잠을 눌렀는데 취소 버튼에 그 전 분유가 뜨던 문제) */
+    const temps=(state.events||[]).filter(e=>savingTemps.has(e.id));
+    if(temps.length) next.events=[...temps,...next.events];
+    state = next; role = state.role; render(); }
   catch(e){ /* 일시 오류는 다음 폴링에서 회복 */ }
 }
 setInterval(()=>{ if(role) refresh(); }, 10000);
@@ -642,12 +648,20 @@ async function record(child, type, amount, quiet){
   /* 분유·이유식 모두 누른 시각 그대로 저장한다 (30분 전 자동 저장은 불편하다고 해 제거, 2026-12-16) */
   const backdate=0;
   const temp={id:"temp"+Date.now(),child,type,amount:amount||null,created_at:new Date(Date.now()-backdate).toISOString()};
-  state.events.unshift(temp); render(); if(quiet){hideFeedback(); toast(CHILDREN[child]+" "+TYPES[type]+" "+amount+(type==="solids"?"g":"ml")+" 기록했어요");} else showFeedback(child, type, amount);
-  try {
-    const id=await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
-    if(backdate&&id) await rpc("app_update_event_time",{p_pin:pin,p_id:id,p_created_at:temp.created_at});
-    refresh();
-  } catch(e){ state.events=state.events.filter(x=>x.id!==temp.id); render(); toast(e.message); }
+  state.events.unshift(temp); render(); if(quiet){hideFeedback(); toast(CHILDREN[child]+" "+TYPES[type]+" "+amount+(type==="solids"?"g":"ml")+" 기록했어요");} else showFeedback(child, type, amount, temp.id);
+  savingTemps.add(temp.id);
+  const task=(async()=>{
+    try {
+      const id=await rpc("app_add_event", { p_pin:pin, p_child:child, p_type:type, p_amount:amount||null });
+      if(backdate&&id) await rpc("app_update_event_time",{p_pin:pin,p_id:id,p_created_at:temp.created_at});
+      savingTemps.delete(temp.id);
+      state.events=state.events.filter(x=>x.id!==temp.id);
+      await refresh(true);
+      return id;
+    } catch(e){ savingTemps.delete(temp.id); state.events=state.events.filter(x=>x.id!==temp.id); render(); toast(e.message); return null; }
+  })();
+  recordTasks.set(temp.id,task);
+  return task;
 }
 
 function showFormula(child){
@@ -668,9 +682,15 @@ function showFormula(child){
   }; draw(); fb.classList.remove("hidden");
 }
 async function setSolidsAmount(a){try{await rpc("app_set_solids_amount",{p_pin:pin,p_amount:a});await refresh();toast("바꿨어요");}catch(e){toast(e.message);}}
-function showFeedback(child, type, amount){
+function showFeedback(child, type, amount, tempId){
   const name=CHILDREN[child]; let msg="", choices=[];
-  const close={label:"확인", gray:true, fn:hideFeedback}; const cancel={label:"취소", gray:true, fn:()=>{hideFeedback(); undoLast(true);}};
+  const close={label:"확인", gray:true, fn:hideFeedback};
+  /* '취소'는 창 닫기가 아니라 방금 기록 삭제라 이름에 그대로 쓴다.
+     저장 완료를 기다렸다가 그 기록만 지워, 저장 전이면 그 전 기록이 지워지지 않게 한다. */
+  const cancel={label:"기록 취소", gray:true, fn:async()=>{hideFeedback();
+    const id=tempId?await recordTasks.get(tempId):null;
+    if(id){ try{await rpc("app_delete_event",{p_pin:pin,p_id:id}); toast("지웠어요"); await refresh(true);}catch(e){toast(e.message);} }
+    else if(!tempId) undoLast(); }};
   if (type==="fuss"){
     const lastSolids=lastOf(child,["solids"]), lastMilk=lastOf(child,["formula","breast"]);
     const lastSleep=lastOf(child,["sleep","wake"]);
@@ -809,7 +829,9 @@ let undoArmed=false;
 document.getElementById("undoBtn").onclick = async ()=>{
   if(!undoArmed){undoArmed=true;toast("한 번 더 누르면 취소돼요");setTimeout(()=>undoArmed=false,3000);return;}
   undoArmed=false;
-  try { const e=await rpc("app_undo_last",{p_pin:pin});
+  try { const top=state.events[0];
+    if(top&&savingTemps.has(top.id)) await recordTasks.get(top.id);
+    const e=await rpc("app_undo_last",{p_pin:pin});
     toast(e ? "지웠어요" : "지울 기록이 없어요"); await refresh(); }
   catch(err){ toast(err.message); }
 };
