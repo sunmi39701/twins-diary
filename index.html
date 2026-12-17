@@ -426,7 +426,7 @@ async function refresh(force){
   try { const next = await rpc("app_get_state", { p_pin:pin });
     const j = JSON.stringify(next);
     if (!force && j===lastStateJson) return;
-    lastStateJson=j;
+    lastStateJson=j; const _n=(next.notes||[]).find(n=>n.text.startsWith("[이름]")); if(_n){const [a,b]=_n.text.replace("[이름] ","").split(","); CHILDREN={sijun:a,siho:b};}
     /* 저장 중인 방금 기록은 폴링이 옛 상태로 덮어 지우지 않게 맨 앞에 유지한다.
        (낮잠을 눌렀는데 취소 버튼에 그 전 분유가 뜨던 문제) */
     const temps=(state.events||[]).filter(e=>savingTemps.has(e.id));
