@@ -933,7 +933,7 @@ function statsFor(child, from, to){
   const inRange=ev.filter(e=>e.t>=from&&e.t<to);
   let napMin=0, napCount=0, nightMin=0, sleepAt=null, nightAt=null;
   ev.forEach(e=>{
-    if(e.type==="sleep") sleepAt=e.t; if(e.type==="night") nightAt=e.t;
+    if(e.type==="sleep"){if(nightAt){const a=Math.max(nightAt,from),b=Math.min(e.t,to);if(b>a)nightMin+=(b-a)/60000;nightAt=null;}sleepAt=e.t;} if(e.type==="night"){if(sleepAt){const a=Math.max(sleepAt,from),b=Math.min(e.t,to);if(b>a){napMin+=(b-a)/60000;if(sleepAt>=from&&sleepAt<to)napCount++;}sleepAt=null;}nightAt=e.t;}
     if(e.type==="wake"&&sleepAt){
       const a=Math.max(sleepAt,from), b=Math.min(e.t,to);
       if(b>a){ napMin+=(b-a)/60000; if(sleepAt>=from&&sleepAt<to) napCount++; }
