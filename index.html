@@ -964,10 +964,7 @@ function statCard(child, title, st, prev, avgDays){
   }
   const d=avgDays||1, r=(v)=>(Math.round(v/d*10)/10).toString().replace(".0","");
   return `<div class="tl-col ${child}"><h3>${CHILDREN[child]}${avgDays?" 하루 평균":""}</h3>
-    <table style="width:100%;font-size:22px"><tr><td>🌙 밤잠</td><td> 총 ${fmtDur(Math.round(st.nightMin/d))} · 총 수면 ${fmtDur(Math.round((st.napMin+st.nightMin)/d))}</p><p>🛏️ 낮잠 ${r(st.napCount)}번 · ${avgDays?"하루 ":"총 "}${fmtDur(Math.round(st.napMin/d))}</p>
-    <p>🍼 분유 ${r(st.formula)}ml</p>
-    <p>🥣 이유식 ${r(st.solidsCount)}번 · ${r(st.solids)}g</p>
-    <p>🤱 모유 ${r(st.breast)}번 · 🛁 목욕 ${r(st.bath)}번</p>
+    <table style="width:100%;font-size:22px;border-collapse:collapse"><tr><td>🌙 밤잠</td><td>총 ${fmtDur(Math.round(st.nightMin/d))}</td></tr><tr><td>총 수면</td><td>${fmtDur(Math.round((st.napMin+st.nightMin)/d))}</td></tr><tr><td>🛏️ 낮잠</td><td>${r(st.napCount)}번 · ${fmtDur(Math.round(st.napMin/d))}</td></tr><tr><td>🍼 분유</td><td>${r(st.formula)}ml</td></tr><tr><td>🥣 이유식</td><td>${r(st.solidsCount)}번 · ${r(st.solids)}g</td></tr><tr><td>🤱 모유</td><td>${r(st.breast)}번</td></tr><tr><td>🛁 목욕</td><td>${r(st.bath)}번</td></tr></table>
     ${comment?`<p><b>${comment}</b></p>`:""}</div>`;
 }
 
