@@ -23,7 +23,7 @@ localStorage.removeItem("fontScale");
   body { margin:0; font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-.02em;
          background:#fff8f0; color:#111; font-size:20px; }
   button { font-family:inherit; word-break:keep-all; white-space:nowrap; cursor:pointer; border:none; border-radius:18px; }
-  .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{outline:4px solid #e53935;outline-offset:-4px}
+  .hidden { display:none !important; } .leftNum{font-size:64px;font-weight:900;color:#d84315;background:#fff3e0;border-radius:16px;padding:8px} .sel{outline:6px solid #e53935;outline-offset:-6px;background:#fff!important}
 
   /* PIN 화면 */
   #pinScreen { max-width:420px; margin:0 auto; padding:32px 20px; text-align:center; }
@@ -815,7 +815,7 @@ async function adjustAmount(child,type,actual){
   }catch(e){toast(e.message);}
 }
 async function saveNoteRecord(child,text){
-  try{ await rpc("app_add_note",{p_pin:pin,p_text:text,p_child:child}); await refresh(); hideFeedback(); toast(text+" 기록했어요"); }
+  try{ await rpc("app_add_note",{p_pin:pin,p_text:text,p_child:child}); await refresh(); toast(text+" 기록했어요"); if(text==="밤잠"){const fb=ensureFeedback();fb.querySelector(".msg").textContent=CHILDREN[child]+" 밤잠 시작했어요. 잘 자요";fb.querySelector(".choices").innerHTML="";const b=document.createElement("button");b.textContent="확인";b.onclick=hideFeedback;fb.querySelector(".choices").appendChild(b);fb.classList.remove("hidden");}else hideFeedback(); }
   catch(e){toast(e.message);}
 }
 function ensureFeedback(){
@@ -922,22 +922,23 @@ function renderJournal(){
 /* ---------- 통계 ---------- */
 function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function statsFor(child, from, to){
-  const ev=state.events.filter(e=>e.child===child)
+  const ev=[...state.events,...state.notes.filter(n=>n.text==="밤잠").map(n=>({child:n.child,type:"night",created_at:n.created_at}))].filter(e=>e.child===child)
     .map(e=>({...e,t:new Date(e.created_at)})).sort((a,b)=>a.t-b.t);
   const inRange=ev.filter(e=>e.t>=from&&e.t<to);
-  let napMin=0, napCount=0, sleepAt=null;
+  let napMin=0, napCount=0, nightMin=0, sleepAt=null, nightAt=null;
   ev.forEach(e=>{
-    if(e.type==="sleep") sleepAt=e.t;
+    if(e.type==="sleep") sleepAt=e.t; if(e.type==="night") nightAt=e.t;
     if(e.type==="wake"&&sleepAt){
       const a=Math.max(sleepAt,from), b=Math.min(e.t,to);
       if(b>a){ napMin+=(b-a)/60000; if(sleepAt>=from&&sleepAt<to) napCount++; }
       sleepAt=null;
     }
+    if(e.type==="wake"&&nightAt){const a=Math.max(nightAt,from),b=Math.min(e.t,to);if(b>a)nightMin+=(b-a)/60000;nightAt=null;}
   });
   if(sleepAt&&sleepAt<to){ const a=Math.max(sleepAt,from), b=Math.min(new Date(),to);
     if(b>a){ napMin+=(b-a)/60000; if(sleepAt>=from) napCount++; } }
   const sum=(type)=>inRange.filter(e=>e.type===type).reduce((n,e)=>n+(e.amount||0),0);
-  return {napCount, napMin:Math.round(napMin), formula:sum("formula"),
+  return {napCount, napMin:Math.round(napMin), nightMin:Math.round(nightMin), formula:sum("formula"),
     solids:sum("solids"), solidsCount:inRange.filter(e=>e.type==="solids").length,
     breast:inRange.filter(e=>e.type==="breast").length, bath:inRange.filter(e=>e.type==="bath").length};
 }
@@ -955,7 +956,7 @@ function statCard(child, title, st, prev, avgDays){
   }
   const d=avgDays||1, r=(v)=>(Math.round(v/d*10)/10).toString().replace(".0","");
   return `<div class="tl-col ${child}"><h3>${CHILDREN[child]}${avgDays?" 하루 평균":""}</h3>
-    <p>🌙 낮잠 ${r(st.napCount)}번 · ${avgDays?"하루 ":"총 "}${fmtDur(Math.round(st.napMin/d))}</p>
+    <p>🌙 밤잠 총 ${fmtDur(Math.round(st.nightMin/d))} · 총 수면 ${fmtDur(Math.round((st.napMin+st.nightMin)/d))}</p><p>🛏️ 낮잠 ${r(st.napCount)}번 · ${avgDays?"하루 ":"총 "}${fmtDur(Math.round(st.napMin/d))}</p>
     <p>🍼 분유 ${r(st.formula)}ml</p>
     <p>🥣 이유식 ${r(st.solidsCount)}번 · ${r(st.solids)}g</p>
     <p>🤱 모유 ${r(st.breast)}번 · 🛁 목욕 ${r(st.bath)}번</p>
